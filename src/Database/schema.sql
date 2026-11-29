@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS pets (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    hunger INTEGER NOT NULL DEFAULT 50
+        CHECK (hunger BETWEEN 0 and 100),
+    happiness INTEGER NOT NULL DEFAULT 50
+        CHECK (happiness BETWEEN 0 and 100),
+    energy INTEGER NOT NULL DEFAULT 50
+        CHECK (energy BETWEEN 0 and 100),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
