@@ -4,3 +4,11 @@ __pycache__/
 .idea/
 .vscode/
 .env
+
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
