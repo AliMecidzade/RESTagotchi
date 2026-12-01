@@ -12,6 +12,7 @@ from domain import (
     PetNotFoundError,
     UnknownActionError,
 )
+from Database.database import SqlitePetRepository, default_db_path
 from repository import JsonPetRepository, PetRepository
 from service import PetService
 
@@ -21,6 +22,17 @@ def default_data_path() -> Path:
     if override:
         return Path(override)
     return Path(__file__).resolve().parent / "data" / "pets.json"
+
+
+def default_repository() -> PetRepository:
+    """Pick storage from RESTAGOTCHI_STORAGE: "sqlite" (default) or "json"."""
+
+    storage = os.environ.get("RESTAGOTCHI_STORAGE", "sqlite").strip().lower()
+    if storage == "sqlite":
+        return SqlitePetRepository(default_db_path())
+    if storage == "json":
+        return JsonPetRepository(default_data_path())
+    raise ValueError(f"Unknown RESTAGOTCHI_STORAGE '{storage}', use 'sqlite' or 'json'")
 
 
 def pet_resource(pet: Pet) -> dict:
@@ -34,7 +46,7 @@ def create_app(
     clock: Clock | None = None,
 ) -> Flask:
     app = Flask(__name__)
-    service = PetService(repository or JsonPetRepository(default_data_path()), clock=clock)
+    service = PetService(repository or default_repository(), clock=clock)
 
     @app.get("/")
     def index():
@@ -115,4 +127,6 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    debug = os.environ.get("FLASK_DEBUG", "").lower() in ("1", "true")
+    app.run(host="0.0.0.0", port=port, debug=debug)
