@@ -12,7 +12,7 @@ STAT_MIN = 0.0
 STAT_MAX = 100.0
 MAX_NAME_LENGTH = 30
 
-# Hunger kills at 100. Happiness kills at 0 (boredom). Energy kills at 0, from fatigue.
+# Hunger and fatigue kill at 100. Happiness kills at 0: that is boredom.
 CAUSE_HUNGER = "hunger"
 CAUSE_FATIGUE = "fatigue"
 CAUSE_BOREDOM = "boredom"
@@ -28,20 +28,20 @@ class Effect:
 
     happiness: float = 0.0
     hunger: float = 0.0
-    energy: float = 0.0
+    fatigue: float = 0.0
 
     def scaled(self, factor: float) -> Effect:
         return Effect(
             happiness=self.happiness * factor,
             hunger=self.hunger * factor,
-            energy=self.energy * factor,
+            fatigue=self.fatigue * factor,
         )
 
     def to_dict(self) -> dict:
         return {
             "happiness": self.happiness,
             "hunger": self.hunger,
-            "energy": self.energy,
+            "fatigue": self.fatigue,
         }
 
 
@@ -51,55 +51,49 @@ class PetStats:
 
     happiness: 0 is bored to death, 100 is happy.
     hunger: 0 is full, 100 is starved to death.
-    energy: 100 is fully charged, 0 is drained to death.
+    fatigue: 0 is rested, 100 is exhausted to death.
     """
 
     happiness: float = 80.0
     hunger: float = 30.0
-    energy: float = 80.0
+    fatigue: float = 20.0
 
     def __post_init__(self) -> None:
         self.happiness = clamp_stat(self.happiness)
         self.hunger = clamp_stat(self.hunger)
-        self.energy = clamp_stat(self.energy)
+        self.fatigue = clamp_stat(self.fatigue)
 
     def apply(self, effect: Effect) -> None:
         self.happiness = clamp_stat(self.happiness + effect.happiness)
         self.hunger = clamp_stat(self.hunger + effect.hunger)
-        self.energy = clamp_stat(self.energy + effect.energy)
+        self.fatigue = clamp_stat(self.fatigue + effect.fatigue)
 
     def to_dict(self) -> dict:
         return {
             "happiness": self.happiness,
             "hunger": self.hunger,
-            "energy": self.energy,
+            "fatigue": self.fatigue,
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> PetStats:
-        if "energy" in data:
-            energy = float(data["energy"])
-        else:
-            # Older saves stored fatigue, where 0 was rested and 100 was exhausted.
-            energy = STAT_MAX - float(data["fatigue"])
         return cls(
             happiness=float(data["happiness"]),
             hunger=float(data["hunger"]),
-            energy=energy,
+            fatigue=float(data["fatigue"]),
         )
 
 
 def death_cause(stats: PetStats) -> str | None:
     """Which lethal extreme the stats have already reached, if any.
 
-    Hunger is fatal at 100. Happiness is fatal at 0 (boredom).
-    Energy is fatal at 0, and that death is fatigue.
+    Hunger and fatigue are fatal at 100. Happiness is fatal at 0 (boredom).
     When several are lethal at once, hunger wins, then fatigue, then boredom.
     """
 
     if stats.hunger >= STAT_MAX:
         return CAUSE_HUNGER
-    if stats.energy <= STAT_MIN:
+    if stats.fatigue >= STAT_MAX:
         return CAUSE_FATIGUE
     if stats.happiness <= STAT_MIN:
         return CAUSE_BOREDOM
@@ -109,12 +103,12 @@ def death_cause(stats: PetStats) -> str | None:
 class TimeDecay:
     """How stats drift on their own while the pet is left alone.
 
-    Each real minute: happiness -1, hunger +2, energy -1.
+    Each real minute: happiness -1, hunger +2, fatigue +1.
     Time keeps passing while the server is off; the clock starts at updated_at.
     Drift stops at the moment a stat becomes fatal.
     """
 
-    per_minute = Effect(happiness=-1.0, hunger=2.0, energy=-1.0)
+    per_minute = Effect(happiness=-1.0, hunger=2.0, fatigue=1.0)
 
     def apply(self, stats: PetStats, elapsed_seconds: float) -> None:
         if elapsed_seconds <= 0:
@@ -150,7 +144,7 @@ class TimeDecay:
             candidates.append((minutes * 60.0, priority, cause))
 
         consider(stats.hunger, self.per_minute.hunger, STAT_MAX, CAUSE_HUNGER, 0)
-        consider(stats.energy, self.per_minute.energy, STAT_MIN, CAUSE_FATIGUE, 1)
+        consider(stats.fatigue, self.per_minute.fatigue, STAT_MAX, CAUSE_FATIGUE, 1)
         consider(stats.happiness, self.per_minute.happiness, STAT_MIN, CAUSE_BOREDOM, 2)
         if not candidates:
             return None
@@ -170,7 +164,7 @@ class Food:
     extensions: tuple[str, ...]
     hunger_restored: float
     happiness: float = 0.0
-    energy: float = 0.0
+    fatigue: float = 0.0
 
     def __post_init__(self) -> None:
         if self.hunger_restored < 0:
@@ -183,7 +177,7 @@ class Food:
         return Effect(
             happiness=self.happiness,
             hunger=-self.hunger_restored,
-            energy=self.energy,
+            fatigue=self.fatigue,
         )
 
     def to_dict(self) -> dict:
@@ -198,20 +192,20 @@ class Food:
 
 # Light files barely help. Office documents are a real meal. An archive is a feast.
 FOOD_CATALOG: tuple[Food, ...] = (
-    Food("image", "Image", ("png", "jpg", "jpeg", "gif", "webp"), 8, happiness=18, energy=-1),
-    Food("text", "Text file", ("txt",), 10, happiness=3, energy=-1),
-    Food("markdown", "Markdown note", ("md",), 14, happiness=5, energy=-1),
-    Food("program", "Program", ("exe",), 15, happiness=-12, energy=-16),
-    Food("json", "JSON file", ("json",), 18, happiness=4, energy=-2),
-    Food("csv", "CSV table", ("csv",), 20, happiness=3, energy=-2),
-    Food("html", "Web page", ("html", "htm"), 22, happiness=7, energy=-2),
-    Food("javascript", "JavaScript file", ("js",), 24, happiness=8, energy=-3),
-    Food("python", "Python script", ("py",), 26, happiness=9, energy=-3),
-    Food("presentation", "PowerPoint deck", ("ppt", "pptx"), 34, happiness=16, energy=-5),
-    Food("word", "Word document", ("doc", "docx"), 40, happiness=12, energy=-4),
-    Food("pdf", "PDF", ("pdf",), 44, happiness=6, energy=-8),
-    Food("spreadsheet", "Excel workbook", ("xls", "xlsx"), 50, happiness=8, energy=-6),
-    Food("archive", "Archive", ("zip", "rar", "7z"), 62, happiness=4, energy=-14),
+    Food("image", "Image", ("png", "jpg", "jpeg", "gif", "webp"), 8, happiness=18, fatigue=1),
+    Food("text", "Text file", ("txt",), 10, happiness=3, fatigue=1),
+    Food("markdown", "Markdown note", ("md",), 14, happiness=5, fatigue=1),
+    Food("program", "Program", ("exe",), 15, happiness=-12, fatigue=16),
+    Food("json", "JSON file", ("json",), 18, happiness=4, fatigue=2),
+    Food("csv", "CSV table", ("csv",), 20, happiness=3, fatigue=2),
+    Food("html", "Web page", ("html", "htm"), 22, happiness=7, fatigue=2),
+    Food("javascript", "JavaScript file", ("js",), 24, happiness=8, fatigue=3),
+    Food("python", "Python script", ("py",), 26, happiness=9, fatigue=3),
+    Food("presentation", "PowerPoint deck", ("ppt", "pptx"), 34, happiness=16, fatigue=5),
+    Food("word", "Word document", ("doc", "docx"), 40, happiness=12, fatigue=4),
+    Food("pdf", "PDF", ("pdf",), 44, happiness=6, fatigue=8),
+    Food("spreadsheet", "Excel workbook", ("xls", "xlsx"), 50, happiness=8, fatigue=6),
+    Food("archive", "Archive", ("zip", "rar", "7z"), 62, happiness=4, fatigue=14),
 )
 
 FOOD_BY_EXTENSION: dict[str, Food] = {
@@ -318,19 +312,19 @@ def eat_file(filename: str | None) -> EatAction:
 
 
 class PlayAction(Action):
-    """Have fun: happiness rises, hunger rises, and energy falls."""
+    """Have fun: happiness rises, and so do hunger and fatigue."""
 
     name = "play"
     label = "Have fun"
-    effect = Effect(happiness=25, hunger=15, energy=-20)
+    effect = Effect(happiness=25, hunger=15, fatigue=20)
 
 
 class SleepAction(Action):
-    """Sleep: energy is restored, and the pet gets a little hungry while resting."""
+    """Sleep: fatigue drops, and the pet gets a little hungry while resting."""
 
     name = "sleep"
     label = "Sleep"
-    effect = Effect(happiness=5, hunger=10, energy=50)
+    effect = Effect(happiness=5, hunger=10, fatigue=-50)
 
 
 ACTIONS: dict[str, Action] = {
@@ -415,7 +409,7 @@ class Pet:
         if cause == CAUSE_HUNGER:
             self.stats.hunger = STAT_MAX
         elif cause == CAUSE_FATIGUE:
-            self.stats.energy = STAT_MIN
+            self.stats.fatigue = STAT_MAX
         elif cause == CAUSE_BOREDOM:
             self.stats.happiness = STAT_MIN
         self.is_alive = False
@@ -438,9 +432,6 @@ class Pet:
     @classmethod
     def from_dict(cls, data: dict) -> Pet:
         died_at = data.get("died_at")
-        cause = data.get("cause_of_death")
-        if cause == "energy":
-            cause = CAUSE_FATIGUE
         return cls(
             pet_id=str(data["id"]),
             name=str(data["name"]),
@@ -448,7 +439,7 @@ class Pet:
             created_at=datetime.fromisoformat(data["created_at"]),
             updated_at=datetime.fromisoformat(data["updated_at"]),
             is_alive=bool(data.get("is_alive", True)),
-            cause_of_death=cause,
+            cause_of_death=data.get("cause_of_death"),
             died_at=datetime.fromisoformat(died_at) if died_at else None,
         )
 
