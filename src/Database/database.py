@@ -1,126 +1,194 @@
+"""SQLite storage for pets.
+
+SqlitePetRepository implements the same PetRepository interface as
+JsonPetRepository, so the service and the game rules do not change when the
+storage does. The table layout lives in schema.sql next to this file.
+"""
+
+from __future__ import annotations
+
 import os
 import sqlite3
+import threading
+from contextlib import closing
 from pathlib import Path
 
-DIRECTORY = Path(__file__).resolve().parent
+from domain import Pet
+from repository import PetRepository
 
-DB_PATH = Path(
-    os.getenv("DB_PATH", str(DIRECTORY / "tamagotchi.db"))
+DIRECTORY = Path(__file__).resolve().parent
+SCHEMA_PATH = DIRECTORY / "schema.sql"
+
+# Columns every database must have. Used to detect a file created by an older,
+# incompatible schema (CREATE TABLE IF NOT EXISTS never alters an existing table).
+REQUIRED_COLUMNS = frozenset(
+    {
+        "id",
+        "name",
+        "happiness",
+        "hunger",
+        "fatigue",
+        "created_at",
+        "updated_at",
+        "is_alive",
+        "cause_of_death",
+        "died_at",
+    }
 )
 
-
-def get_connection() -> sqlite3.Connection:
-    """Open a connection to the SQLite database."""
-    connection = sqlite3.connect(DB_PATH)
-    connection.row_factory = sqlite3.Row
-    return connection
-
-
-def init_db() -> None:
-    """Initialize the database using the SQL schema."""
-    connection = get_connection()
-
-    try:
-        with open(DIRECTORY / "schema.sql", "r", encoding="utf-8") as file:
-            schema = file.read()
-
-        connection.executescript(schema)
-        connection.commit()
-
-    finally:
-        connection.close()
-
-
-def create_pet(name: str) -> int:
-    """Create a new pet with default statistics and return its ID."""
-    connection = get_connection()
-
-    try:
-        cursor = connection.cursor()
-        cursor.execute(
-            """
-            INSERT INTO pets (name) VALUES (?)
-            """,
-            (name,)
-        )
-
-        connection.commit()
-        pet_id = cursor.lastrowid
-        return pet_id
-
-    finally:
-        connection.close()
+UPSERT_SQL = """
+    INSERT INTO pets (
+        id, name, happiness, hunger, fatigue,
+        created_at, updated_at, is_alive, cause_of_death, died_at
+    )
+    VALUES (
+        :id, :name, :happiness, :hunger, :fatigue,
+        :created_at, :updated_at, :is_alive, :cause_of_death, :died_at
+    )
+    ON CONFLICT(id) DO UPDATE SET
+        name           = excluded.name,
+        happiness      = excluded.happiness,
+        hunger         = excluded.hunger,
+        fatigue        = excluded.fatigue,
+        created_at     = excluded.created_at,
+        updated_at     = excluded.updated_at,
+        is_alive       = excluded.is_alive,
+        cause_of_death = excluded.cause_of_death,
+        died_at        = excluded.died_at
+"""
 
 
-def get_pet(pet_id: int) -> sqlite3.Row | None:
-    """Return a pet by ID, or None if it does not exist."""
-    connection = get_connection()
-
-    try:
-        cursor = connection.cursor()
-        cursor.execute(
-            """
-            SELECT * FROM pets WHERE id = ?
-            """,
-            (pet_id,)
-        )
-
-        pet = cursor.fetchone()
-        return pet
-
-    finally:
-        connection.close()
+class IncompatibleSchemaError(RuntimeError):
+    """The database file was created by an older schema."""
 
 
-def update_pet(
-    pet_id: int,
-    hunger: int,
-    happiness: int,
-    energy: int
-) -> bool:
-    """Update pet statistics and timestamp.
+def default_db_path() -> Path:
+    """DB_PATH from the environment, read at call time, or a file next to this module."""
 
-    Return True if the pet was found, otherwise False.
-    Raise sqlite3.IntegrityError if database constraints are violated.
+    override = os.environ.get("DB_PATH")
+    if override:
+        return Path(override)
+    return DIRECTORY / "tamagotchi.db"
+
+
+class SqlitePetRepository(PetRepository):
+    """Stores each pet as one row in the pets table.
+
+    A new connection is opened per operation; SQLite handles locking between
+    threads and processes. The schema is created lazily on first use, so
+    constructing the repository never touches the disk.
     """
-    connection = get_connection()
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(
-            """
-            UPDATE pets
-            SET hunger = ?,
-                happiness = ?,
-                energy = ?,
-                last_updated_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-            """,
-            (hunger, happiness, energy, pet_id)
-        )
+    def __init__(self, path: Path | str) -> None:
+        self.path = Path(path)
+        self._schema_ready = False
+        self._schema_lock = threading.Lock()
 
-        connection.commit()
+    # PetRepository interface
+
+    def save(self, pet: Pet) -> None:
+        self.save_many([pet])
+
+    def save_many(self, pets: list[Pet]) -> None:
+        if not pets:
+            return
+        rows = [pet_to_row(pet) for pet in pets]
+        with closing(self._connect()) as connection:
+            # "with connection" is one transaction: all rows are saved or none.
+            with connection:
+                connection.executemany(UPSERT_SQL, rows)
+
+    def get(self, pet_id: str) -> Pet | None:
+        with closing(self._connect()) as connection:
+            row = connection.execute(
+                "SELECT * FROM pets WHERE id = ?",
+                (str(pet_id),),
+            ).fetchone()
+        return row_to_pet(row) if row is not None else None
+
+    def list_all(self) -> list[Pet]:
+        with closing(self._connect()) as connection:
+            rows = connection.execute("SELECT * FROM pets").fetchall()
+        pets = [row_to_pet(row) for row in rows]
+        # Same order as JsonPetRepository: compare real datetimes, not strings.
+        pets.sort(key=lambda pet: (pet.created_at, pet.id))
+        return pets
+
+    # Extra operation, not part of the interface yet.
+
+    def delete(self, pet_id: str) -> bool:
+        with closing(self._connect()) as connection:
+            with connection:
+                cursor = connection.execute(
+                    "DELETE FROM pets WHERE id = ?",
+                    (str(pet_id),),
+                )
         return cursor.rowcount > 0
 
-    finally:
-        connection.close()
+    # Internals
+
+    def _connect(self) -> sqlite3.Connection:
+        self._ensure_schema()
+        return self._open()
+
+    def _open(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.path, timeout=10)
+        connection.row_factory = sqlite3.Row
+        return connection
+
+    def _ensure_schema(self) -> None:
+        if self._schema_ready:
+            return
+        with self._schema_lock:
+            if self._schema_ready:
+                return
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with closing(self._open()) as connection:
+                connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+                columns = {
+                    row["name"]
+                    for row in connection.execute("PRAGMA table_info(pets)")
+                }
+            missing = REQUIRED_COLUMNS - columns
+            if missing:
+                raise IncompatibleSchemaError(
+                    f"{self.path} was created by an older schema "
+                    f"(missing columns: {', '.join(sorted(missing))}). "
+                    "Delete the file or migrate it."
+                )
+            self._schema_ready = True
 
 
-def delete_pet(pet_id: int) -> bool:
-    """Delete a pet by ID and return whether it was deleted."""
-    connection = get_connection()
+def pet_to_row(pet: Pet) -> dict:
+    data = pet.to_dict()
+    return {
+        "id": data["id"],
+        "name": data["name"],
+        "happiness": data["stats"]["happiness"],
+        "hunger": data["stats"]["hunger"],
+        "fatigue": data["stats"]["fatigue"],
+        "created_at": data["created_at"],
+        "updated_at": data["updated_at"],
+        "is_alive": 1 if data["is_alive"] else 0,
+        "cause_of_death": data["cause_of_death"],
+        "died_at": data["died_at"],
+    }
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(
-            """
-            DELETE FROM pets WHERE id = ?
-            """,
-            (pet_id,)
-        )
 
-        connection.commit()
-        return cursor.rowcount > 0
-
-    finally:
-        connection.close()
+def row_to_pet(row: sqlite3.Row) -> Pet:
+    return Pet.from_dict(
+        {
+            "id": row["id"],
+            "name": row["name"],
+            "stats": {
+                "happiness": row["happiness"],
+                "hunger": row["hunger"],
+                "fatigue": row["fatigue"],
+            },
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+            "is_alive": bool(row["is_alive"]),
+            "cause_of_death": row["cause_of_death"],
+            "died_at": row["died_at"],
+        }
+    )
