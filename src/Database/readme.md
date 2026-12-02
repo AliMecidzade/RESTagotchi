@@ -28,8 +28,8 @@ without a cause of death.
 | `id` | TEXT | uuid4 hex, primary key |
 | `name` | TEXT | 1-30 characters |
 | `happiness` | REAL | 0-100, 0 = bored to death |
-| `hunger` | REAL | 0-100, 100 = starved to death |
-| `fatigue` | REAL | 0-100, 100 = exhausted to death |
+| `saturation` | REAL | 0-100, 0 = starved to death (cause `hunger`) |
+| `energy` | REAL | 0-100, 0 = exhausted to death (cause `fatigue`) |
 | `created_at`, `updated_at` | TEXT | ISO-8601 with a UTC offset |
 | `is_alive` | INTEGER | 1 or 0 |
 | `cause_of_death` | TEXT | `hunger`, `fatigue`, `boredom`, or NULL |

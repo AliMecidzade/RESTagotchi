@@ -54,7 +54,7 @@ def create_app(
 
     @app.get("/status")
     def status():
-        return jsonify({"hunger": 50, "happiness": 50, "is_alive": True})
+        return jsonify({"saturation": 50, "happiness": 50, "is_alive": True})
 
     @app.get("/pet/<name>")
     def pet_info(name):

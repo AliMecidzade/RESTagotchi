@@ -26,8 +26,8 @@ REQUIRED_COLUMNS = frozenset(
         "id",
         "name",
         "happiness",
-        "hunger",
-        "fatigue",
+        "saturation",
+        "energy",
         "created_at",
         "updated_at",
         "is_alive",
@@ -38,18 +38,18 @@ REQUIRED_COLUMNS = frozenset(
 
 UPSERT_SQL = """
     INSERT INTO pets (
-        id, name, happiness, hunger, fatigue,
+        id, name, happiness, saturation, energy,
         created_at, updated_at, is_alive, cause_of_death, died_at
     )
     VALUES (
-        :id, :name, :happiness, :hunger, :fatigue,
+        :id, :name, :happiness, :saturation, :energy,
         :created_at, :updated_at, :is_alive, :cause_of_death, :died_at
     )
     ON CONFLICT(id) DO UPDATE SET
         name           = excluded.name,
         happiness      = excluded.happiness,
-        hunger         = excluded.hunger,
-        fatigue        = excluded.fatigue,
+        saturation     = excluded.saturation,
+        energy         = excluded.energy,
         created_at     = excluded.created_at,
         updated_at     = excluded.updated_at,
         is_alive       = excluded.is_alive,
@@ -165,8 +165,8 @@ def pet_to_row(pet: Pet) -> dict:
         "id": data["id"],
         "name": data["name"],
         "happiness": data["stats"]["happiness"],
-        "hunger": data["stats"]["hunger"],
-        "fatigue": data["stats"]["fatigue"],
+        "saturation": data["stats"]["saturation"],
+        "energy": data["stats"]["energy"],
         "created_at": data["created_at"],
         "updated_at": data["updated_at"],
         "is_alive": 1 if data["is_alive"] else 0,
@@ -182,8 +182,8 @@ def row_to_pet(row: sqlite3.Row) -> Pet:
             "name": row["name"],
             "stats": {
                 "happiness": row["happiness"],
-                "hunger": row["hunger"],
-                "fatigue": row["fatigue"],
+                "saturation": row["saturation"],
+                "energy": row["energy"],
             },
             "created_at": row["created_at"],
             "updated_at": row["updated_at"],
