@@ -1,4 +1,4 @@
-name: Python CI
+﻿name: Python CI
 
 on:
   push:
@@ -15,4 +15,5 @@ jobs:
         with:
           python-version: "3.10"
       - run: pip install -r requirements.txt
-      - run: pytest
+      - name: Run tests with coverage
+        run: pytest --cov=src --cov-report=term-missing --cov-fail-under=90
