@@ -1,6 +1,6 @@
 ﻿import sqlite3
 from contextlib import closing
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -9,7 +9,7 @@ from Database.database import IncompatibleSchemaError, SqlitePetRepository
 from domain import Pet, PetStats
 from repository import JsonPetRepository
 
-NOW = datetime(2026, 11, 28, tzinfo=timezone.utc)
+NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
 
 def make_repository(kind, tmp_path):

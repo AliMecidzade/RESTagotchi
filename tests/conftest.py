@@ -1,6 +1,6 @@
 ﻿import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -15,7 +15,7 @@ from repository import JsonPetRepository
 # fake clock that lets tests jump forward in time without real delays
 class ManualClock(Clock):
     def __init__(self, start: datetime | None = None):
-        self.current = start or datetime(2026, 11, 28, tzinfo=timezone.utc)
+        self.current = start or datetime(2026, 11, 28, tzinfo=UTC)
 
     def now(self) -> datetime:
         return self.current

@@ -1,5 +1,5 @@
 ﻿import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from app import create_app
 from domain import Pet, PetStats
@@ -127,7 +127,7 @@ def test_time_can_kill_before_an_action_lands(make_client, clock):
 
 
 def test_old_saves_without_life_fields_stay_alive(tmp_path, clock):
-    now = datetime(2026, 11, 28, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 28, tzinfo=UTC)
     path = tmp_path / "pets.json"
     path.write_text(
         json.dumps(

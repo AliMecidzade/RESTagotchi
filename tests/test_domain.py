@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timedelta, timezone
+﻿from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -82,14 +82,14 @@ def test_eat_action_serializes_to_dict():
 
 
 def test_tick_ignores_negative_time_shift():
-    now = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
     pet = Pet.create("Clippy", now)
     pet.tick(now - timedelta(minutes=5))
     assert pet.is_alive is True
 
 
 def test_die_keeps_original_cause_of_death():
-    now = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
     pet = Pet.create("Clippy", now)
     pet.die("hunger", now)
     pet.die("boredom", now + timedelta(minutes=1))
