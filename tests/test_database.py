@@ -45,7 +45,7 @@ def repo(request, tmp_path):
 
 def test_round_trip_keeps_every_field(repo):
     pet = Pet.create("Clippy", NOW)
-    pet.stats = PetStats(happiness=12.345, hunger=67.891, fatigue=0.5)
+    pet.stats = PetStats(happiness=12.345, saturation=67.891, energy=0.5)
     repo.save(pet)
     assert repo.get(pet.id).to_dict() == pet.to_dict()
 
@@ -76,12 +76,12 @@ def test_missing_pet_returns_none(repo):
 def test_saving_twice_updates_instead_of_duplicating(repo):
     pet = Pet.create("Clippy", NOW)
     repo.save(pet)
-    pet.stats.hunger = 77.5
+    pet.stats.saturation = 77.5
     pet.updated_at = NOW + timedelta(minutes=1)
     repo.save(pet)
     assert len(repo.list_all()) == 1
     loaded = repo.get(pet.id)
-    assert loaded.stats.hunger == 77.5
+    assert loaded.stats.saturation == 77.5
     assert loaded.updated_at == NOW + timedelta(minutes=1)
 
 
@@ -123,8 +123,8 @@ def insert_raw(repo, **overrides):
         "id": "raw",
         "name": "Raw",
         "happiness": 50,
-        "hunger": 50,
-        "fatigue": 50,
+        "saturation": 50,
+        "energy": 50,
         "created_at": NOW.isoformat(),
         "updated_at": NOW.isoformat(),
         "is_alive": 1,
@@ -136,9 +136,9 @@ def insert_raw(repo, **overrides):
     with closing(sqlite3.connect(repo.path)) as connection, connection:
         connection.execute(
             """
-            INSERT INTO pets (id, name, happiness, hunger, fatigue, created_at,
+            INSERT INTO pets (id, name, happiness, saturation, energy, created_at,
                               updated_at, is_alive, cause_of_death, died_at)
-            VALUES (:id, :name, :happiness, :hunger, :fatigue, :created_at,
+            VALUES (:id, :name, :happiness, :saturation, :energy, :created_at,
                     :updated_at, :is_alive, :cause_of_death, :died_at)
             """,
             row,
@@ -165,9 +165,9 @@ def test_valid_raw_row_is_accepted(sqlite_repo):
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"hunger": 150},
+        {"saturation": 150},
         {"happiness": -1},
-        {"fatigue": 100.1},
+        {"energy": 100.1},
         {"name": ""},
         {"name": "x" * 31},
         {"name": None},
@@ -221,7 +221,7 @@ def test_old_schema_file_gives_a_clear_error(tmp_path):
             "CREATE TABLE pets (id INTEGER PRIMARY KEY, name TEXT, hunger INTEGER,"
             " happiness INTEGER, energy INTEGER)"
         )
-    with pytest.raises(IncompatibleSchemaError, match="fatigue"):
+    with pytest.raises(IncompatibleSchemaError, match="saturation"):
         SqlitePetRepository(path).list_all()
 
 
@@ -238,7 +238,7 @@ def test_api_on_sqlite_survives_a_restart(tmp_path):
     pet = client.post("/pets", json={"name": "Clippy"}).get_json()
     fed = client.post(f"/pets/{pet['id']}/actions/eat", json={"file": "notes.txt"})
     assert fed.status_code == 200
-    assert fed.get_json()["stats"]["hunger"] == 20
+    assert fed.get_json()["stats"]["saturation"] == 80
 
     clock.advance(minutes=50)
 
@@ -247,7 +247,7 @@ def test_api_on_sqlite_survives_a_restart(tmp_path):
     body = restarted.get(f"/pets/{pet['id']}").get_json()
     assert body["is_alive"] is False
     assert body["cause_of_death"] == "hunger"
-    assert body["stats"]["hunger"] == 100
+    assert body["stats"]["saturation"] == 0
 
     listed = restarted.get("/pets").get_json()
     assert [p["id"] for p in listed] == [pet["id"]]

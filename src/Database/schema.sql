@@ -12,12 +12,12 @@ CREATE TABLE IF NOT EXISTS pets (
     -- 0 is bored to death, 100 is happy.
     happiness       REAL NOT NULL
         CHECK (happiness BETWEEN 0 AND 100),
-    -- 0 is full, 100 is starved to death.
-    hunger          REAL NOT NULL
-        CHECK (hunger BETWEEN 0 AND 100),
-    -- 0 is rested, 100 is exhausted to death.
-    fatigue         REAL NOT NULL
-        CHECK (fatigue BETWEEN 0 AND 100),
+    -- 100 is full, 0 is starved to death (cause: hunger).
+    saturation      REAL NOT NULL
+        CHECK (saturation BETWEEN 0 AND 100),
+    -- 100 is full of energy, 0 is exhausted to death (cause: fatigue).
+    energy          REAL NOT NULL
+        CHECK (energy BETWEEN 0 AND 100),
 
     -- ISO-8601 strings with a UTC offset, written by the application Clock.
     created_at      TEXT NOT NULL,

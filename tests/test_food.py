@@ -25,16 +25,16 @@ def create_pet(client, name="Clippy"):
     return response.get_json()
 
 
-def test_foods_restore_different_amounts_of_hunger(tmp_path):
+def test_foods_restore_different_amounts_of_saturation(tmp_path):
     client = client_for(tmp_path)
     response = client.get("/foods")
     assert response.status_code == 200
     foods = response.get_json()
-    restored = [food["hunger_restored"] for food in foods]
+    restored = [food["saturation_restored"] for food in foods]
     assert len(foods) >= 8
     assert len(set(restored)) == len(restored)
     by_extension = {
-        extension: food["hunger_restored"]
+        extension: food["saturation_restored"]
         for food in foods
         for extension in food["extensions"]
     }
@@ -59,7 +59,7 @@ def test_feeding_a_file_uses_its_type(tmp_path):
         "file": "notes.txt",
         "kind": "text",
         "label": "Text file",
-        "hunger_restored": 10,
+        "saturation_restored": 10,
     }
 
     other = create_pet(client, "Office")
@@ -72,8 +72,8 @@ def test_feeding_a_file_uses_its_type(tmp_path):
     assert sheet.status_code == 200
     sheet_body = sheet.get_json()
     assert sheet_body["meal"]["kind"] == "spreadsheet"
-    assert sheet_body["meal"]["hunger_restored"] == 50
-    assert sheet_body["stats"]["hunger"] < text_body["stats"]["hunger"]
+    assert sheet_body["meal"]["saturation_restored"] == 50
+    assert sheet_body["stats"]["saturation"] > text_body["stats"]["saturation"]
 
 
 def test_word_aliases_and_nested_names(tmp_path):
@@ -87,8 +87,8 @@ def test_word_aliases_and_nested_names(tmp_path):
     )
     assert old.status_code == 200
     assert new.status_code == 200
-    assert old.get_json()["meal"]["hunger_restored"] == new.get_json()["meal"]["hunger_restored"]
-    assert old.get_json()["stats"]["hunger"] == new.get_json()["stats"]["hunger"]
+    assert old.get_json()["meal"]["saturation_restored"] == new.get_json()["meal"]["saturation_restored"]
+    assert old.get_json()["stats"]["saturation"] == new.get_json()["stats"]["saturation"]
 
 
 def test_unknown_or_missing_file_is_rejected(tmp_path):
@@ -99,7 +99,7 @@ def test_unknown_or_missing_file_is_rejected(tmp_path):
     assert missing.status_code == 400
     assert unknown.status_code == 400
     assert "Unknown file type '.bat'" in unknown.get_json()["error"]
-    assert client.get(f"/pets/{pet['id']}").get_json()["stats"]["hunger"] == pet["stats"]["hunger"]
+    assert client.get(f"/pets/{pet['id']}").get_json()["stats"]["saturation"] == pet["stats"]["saturation"]
 
 
 def test_other_actions_still_work(tmp_path):
