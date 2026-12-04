@@ -1,30 +1,15 @@
-import os
-import sqlite3
-import sys
+﻿import sqlite3
 from contextlib import closing
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../src")))
-
 from app import create_app, default_repository
 from Database.database import IncompatibleSchemaError, SqlitePetRepository
-from domain import Clock, Pet, PetStats
+from domain import Pet, PetStats
 from repository import JsonPetRepository
 
-NOW = datetime(2026, 11, 28, tzinfo=timezone.utc)
-
-
-class ManualClock(Clock):
-    def __init__(self):
-        self.current = NOW
-
-    def now(self):
-        return self.current
-
-    def advance(self, **kwargs):
-        self.current += timedelta(**kwargs)
+NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
 
 def make_repository(kind, tmp_path):
@@ -33,9 +18,7 @@ def make_repository(kind, tmp_path):
     return SqlitePetRepository(tmp_path / "pets.db")
 
 
-# ---------------------------------------------------------------------------
-# Contract tests: every PetRepository must pass these, whatever the storage.
-# ---------------------------------------------------------------------------
+# basic storage tests: both json and sqlite must pass these
 
 
 @pytest.fixture(params=["json", "sqlite"])
@@ -97,6 +80,14 @@ def test_save_many_with_nothing_is_a_no_op(repo):
     assert repo.list_all() == []
 
 
+def test_json_repository_handles_empty_file_gracefully(tmp_path):
+    empty_json = tmp_path / "pets.json"
+    empty_json.write_text("   ", encoding="utf-8")
+    repo = JsonPetRepository(empty_json)
+    assert repo.list_all() == []
+    assert repo.get("any-id") is None
+
+
 @pytest.mark.parametrize("kind", ["json", "sqlite"])
 def test_data_survives_a_new_repository_instance(kind, tmp_path):
     first = make_repository(kind, tmp_path)
@@ -106,9 +97,7 @@ def test_data_survives_a_new_repository_instance(kind, tmp_path):
     assert second.get(pet.id).to_dict() == pet.to_dict()
 
 
-# ---------------------------------------------------------------------------
-# SQLite-specific behaviour: schema, constraints, transactions.
-# ---------------------------------------------------------------------------
+# sqlite checks: table setup, rules, and transactions
 
 
 @pytest.fixture
@@ -117,7 +106,7 @@ def sqlite_repo(tmp_path):
 
 
 def insert_raw(repo, **overrides):
-    """Bypass the domain and write a row directly, to test the DB's own rules."""
+    """insert a row directly into sqlite to test the database rules"""
 
     row = {
         "id": "raw",
@@ -172,8 +161,8 @@ def test_valid_raw_row_is_accepted(sqlite_repo):
         {"name": "x" * 31},
         {"name": None},
         {"is_alive": 2},
-        {"is_alive": 0},  # dead without a cause or time of death
-        {"cause_of_death": "hunger"},  # alive but has a cause of death
+        {"is_alive": 0},  # dead pet must have a death cause and time
+        {"cause_of_death": "hunger"},  # living pet cannot have a death cause
         {"is_alive": 0, "cause_of_death": "old age", "died_at": NOW.isoformat()},
     ],
 )
@@ -192,7 +181,7 @@ def test_duplicate_id_is_rejected_by_primary_key(sqlite_repo):
 def test_save_many_is_all_or_nothing(sqlite_repo):
     good = Pet.create("Good", NOW)
     bad = Pet.create("Bad", NOW)
-    bad.name = ""  # breaks the CHECK on name length
+    bad.name = ""  # empty name breaks the db length rule
     with pytest.raises(sqlite3.IntegrityError):
         sqlite_repo.save_many([good, bad])
     assert sqlite_repo.get(good.id) is None
@@ -210,7 +199,7 @@ def test_schema_setup_is_idempotent(tmp_path):
     path = tmp_path / "pets.db"
     pet = Pet.create("Clippy", NOW)
     SqlitePetRepository(path).save(pet)
-    SqlitePetRepository(path).list_all()  # runs schema.sql again
+    SqlitePetRepository(path).list_all()  # runs table setup again to check it does not break
     assert SqlitePetRepository(path).get(pet.id) is not None
 
 
@@ -225,13 +214,10 @@ def test_old_schema_file_gives_a_clear_error(tmp_path):
         SqlitePetRepository(path).list_all()
 
 
-# ---------------------------------------------------------------------------
-# End to end: the real API running on SQLite.
-# ---------------------------------------------------------------------------
+# full api tests using sqlite
 
 
-def test_api_on_sqlite_survives_a_restart(tmp_path):
-    clock = ManualClock()
+def test_api_on_sqlite_survives_a_restart(tmp_path, clock):
     path = tmp_path / "pets.db"
 
     client = create_app(SqlitePetRepository(path), clock=clock).test_client()
@@ -242,7 +228,7 @@ def test_api_on_sqlite_survives_a_restart(tmp_path):
 
     clock.advance(minutes=50)
 
-    # A brand new app and repository on the same file, like a server restart.
+    # start a new app on the same db file to simulate a server restart
     restarted = create_app(SqlitePetRepository(path), clock=clock).test_client()
     body = restarted.get(f"/pets/{pet['id']}").get_json()
     assert body["is_alive"] is False
@@ -254,14 +240,12 @@ def test_api_on_sqlite_survives_a_restart(tmp_path):
     assert restarted.post(f"/pets/{pet['id']}/actions/play").status_code == 409
 
 
-def test_unknown_pet_is_404_on_sqlite(tmp_path):
-    client = create_app(SqlitePetRepository(tmp_path / "pets.db"), clock=ManualClock()).test_client()
+def test_unknown_pet_is_404_on_sqlite(tmp_path, clock):
+    client = create_app(SqlitePetRepository(tmp_path / "pets.db"), clock=clock).test_client()
     assert client.get("/pets/nope").status_code == 404
 
 
-# ---------------------------------------------------------------------------
-# Storage selection from environment variables.
-# ---------------------------------------------------------------------------
+# choosing storage type via env variables
 
 
 def test_sqlite_is_the_default_storage(tmp_path, monkeypatch):
