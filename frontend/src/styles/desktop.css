@@ -1,0 +1,27 @@
+.desktop {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--desktop-day);
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: background-color 0.25s ease;
+}
+
+.desktop--night {
+  background: var(--desktop-night);
+}
+
+.desktop-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  flex: 1 0 auto;
+  padding: 24px 24px 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}

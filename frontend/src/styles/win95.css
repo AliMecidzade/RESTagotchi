@@ -1,0 +1,127 @@
+.win-window {
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow: 6px 6px 0px #000000;
+}
+
+.win-titlebar {
+  height: 28px;
+  margin: 2px;
+  padding: 0 6px;
+  background: var(--header-active);
+  border: 2px solid #000000;
+  color: var(--text-on-header);
+  font-size: 16px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  user-select: none;
+}
+
+.win-titlebar--bold {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.win-titlebar--danger {
+  background: var(--header-danger);
+}
+
+.win-close-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  color: #000000;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.win-close-btn:active {
+  transform: translate(1px, 1px);
+}
+
+.win-btn {
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
+  color: #000000;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  user-select: none;
+}
+
+.win-btn:hover:not(:disabled) {
+  background: #cccccc;
+}
+
+.win-btn:active:not(:disabled) {
+  box-shadow: 1px 1px 0px #000000;
+  transform: translate(2px, 2px);
+}
+
+.win-btn:disabled,
+.win-btn--muted {
+  border-color: var(--text-disabled);
+  color: var(--text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.win-btn--secondary {
+  border-color: var(--text-disabled);
+  color: var(--text-disabled);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.win-btn--secondary:hover {
+  background: #c8c8c8;
+  color: #000000;
+  border-color: #000000;
+}
+
+.win-input {
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
+  color: #000000;
+  font-size: 14px;
+  padding: 4px 8px;
+  outline: none;
+}
+
+.win-input:focus {
+  background: #fffef5;
+}
+
+.inline-error-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  background: var(--surface-cloud);
+  border: 2px solid #000000;
+  box-shadow: 4px 4px 0px #000000;
+  color: var(--status-danger);
+  font-size: 13px;
+  font-weight: 700;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

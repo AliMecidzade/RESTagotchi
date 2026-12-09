@@ -4,14 +4,39 @@
   box-sizing: border-box;
 }
 
-body {
+:root {
+  --desktop-day: #008080;
+  --desktop-night: #0a0f38;
+  --surface-window: #c0c0c0;
+  --surface-tip: #dbdbdb;
+  --surface-cloud: #fffdd0;
+  --header-active: #000080;
+  --header-danger: #8c0000;
+  --text-primary: #000000;
+  --text-muted: #212121;
+  --text-disabled: #6e6e6e;
+  --text-on-header: #ffffff;
+  --status-good: #008000;
+  --status-warning: #ffcc00;
+  --status-danger: #cc0000;
+  --status-boost: #1fad59;
+  --font-pixel: 'Pixelify Sans', monospace;
+  --font-mono: 'Roboto Mono', monospace;
+}
+
+html,
+body,
+#root {
   margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
-  background: #f5f5f5;
-  color: #111111;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  font-family: var(--font-pixel);
+  color: var(--text-primary);
+  -webkit-font-smoothing: none;
 }
 
 button,
 input {
-  font: inherit;
+  font-family: var(--font-pixel);
 }
