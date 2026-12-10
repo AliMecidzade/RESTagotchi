@@ -1,23 +1,16 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { createPet, getPet, getPets, performAction } from './api/pets'
+import CreatePetScreen from './components/CreatePetScreen'
 import Taskbar from './components/Taskbar'
-
-function getFoodPercent(stats) {
-  if (!stats) return 0
-  if (stats.saturation !== undefined && stats.saturation !== null) {
-    return stats.saturation
-  }
-  if (stats.hunger !== undefined && stats.hunger !== null) {
-    return Math.round((100 - stats.hunger) * 10) / 10
-  }
-  return 0
-}
+import { getPetLevel, toDisplayStats } from './utils/petHelpers'
 
 function App() {
   const [pets, setPets] = useState([])
   const [activePet, setActivePet] = useState(null)
-  const [name, setName] = useState('')
+  const [showCreateScreen, setShowCreateScreen] = useState(true)
+  const [isExtractDialogOpen, setIsExtractDialogOpen] = useState(true)
+  const [newPetName, setNewPetName] = useState('Clippy')
   const [fileName, setFileName] = useState('notes.docx')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -32,6 +25,7 @@ function App() {
         if (!ignore && Array.isArray(list) && list.length > 0) {
           setPets(list)
           setActivePet(list[list.length - 1])
+          setShowCreateScreen(false)
         }
       } catch {
         // Ignore if backend is offline
@@ -59,10 +53,11 @@ function App() {
     setMessage('')
 
     try {
-      const data = await createPet(name)
+      const data = await createPet(newPetName)
       syncPet(data)
-      setName('')
-      setMessage(`Pet "${data.name}" created!`)
+      setShowCreateScreen(false)
+      setIsExtractDialogOpen(false)
+      setMessage(`Pet "${data.name}" extracted!`)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -110,9 +105,20 @@ function App() {
     }
   }
 
+  function handleCloseExtractDialog() {
+    if (activePet) {
+      setShowCreateScreen(false)
+    } else {
+      setIsExtractDialogOpen(false)
+    }
+  }
+
+  const displayStats = toDisplayStats(activePet?.stats)
+  const level = getPetLevel(activePet)
+
   let statusText = 'No pet yet!'
-  if (activePet) {
-    statusText = activePet.is_alive ? 'LVL 1 • Alive' : 'LVL 1 • Dead'
+  if (!showCreateScreen && activePet) {
+    statusText = activePet.is_alive ? `LVL ${level} • Alive` : `LVL ${level} • Dead`
   }
 
   return (
@@ -131,107 +137,110 @@ function App() {
         </div>
       )}
 
-      <main className="desktop-stage" style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <section className="win-window" style={{ width: '100%', maxWidth: 520 }}>
-          <div className="win-titlebar win-titlebar--bold">
-            <span>{activePet ? `${activePet.name}.exe` : 'RESTagotchi.exe'}</span>
-          </div>
+      {showCreateScreen || !activePet ? (
+        <CreatePetScreen
+          isExtractDialogOpen={isExtractDialogOpen}
+          newPetName={newPetName}
+          loading={loading}
+          onOpenDialog={() => {
+            setError('')
+            setIsExtractDialogOpen(true)
+          }}
+          onCloseDialog={handleCloseExtractDialog}
+          onNameChange={setNewPetName}
+          onSubmit={handleCreatePet}
+        />
+      ) : (
+        <main className="desktop-stage" style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <section className="win-window" style={{ width: '100%', maxWidth: 520 }}>
+            <div className="win-titlebar win-titlebar--bold">
+              <span>{activePet.name}.exe</span>
+            </div>
 
-          <div style={{ padding: 20, display: 'grid', gap: 16 }}>
-            <form onSubmit={handleCreatePet} style={{ display: 'flex', gap: 10 }}>
-              <input
-                type="text"
-                className="win-input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="New pet name"
-                maxLength={30}
-                disabled={loading}
-                style={{ flex: 1 }}
-              />
-              <button type="submit" className="win-btn" disabled={loading} style={{ padding: '6px 14px' }}>
-                Create
-              </button>
-            </form>
+            <div style={{ padding: 20, display: 'grid', gap: 16 }}>
+              {message && <p style={{ margin: 0, color: 'var(--status-good)', fontWeight: 700 }}>{message}</p>}
 
-            {message && <p style={{ margin: 0, color: 'var(--status-good)', fontWeight: 700 }}>{message}</p>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h2 style={{ margin: 0, fontSize: 18 }}>
+                  {activePet.name} • LVL {level}
+                </h2>
+                <button
+                  type="button"
+                  className="win-btn"
+                  onClick={handleRefresh}
+                  disabled={loading}
+                  style={{ padding: '4px 12px' }}
+                >
+                  Refresh
+                </button>
+              </div>
 
-            {activePet ? (
-              <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h2 style={{ margin: 0, fontSize: 18 }}>{activePet.name}</h2>
-                  <button
-                    type="button"
-                    className="win-btn"
-                    onClick={handleRefresh}
-                    disabled={loading}
-                    style={{ padding: '4px 12px' }}
-                  >
-                    Refresh
-                  </button>
-                </div>
+              <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
+                <li>Food: {displayStats.food}%</li>
+                <li>Energy: {displayStats.energy}%</li>
+                <li>Happiness: {displayStats.happiness}%</li>
+              </ul>
 
-                <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
-                  <li>Food: {getFoodPercent(activePet.stats)}%</li>
-                  <li>Energy: {activePet.stats.energy}%</li>
-                  <li>Happiness: {activePet.stats.happiness}%</li>
-                </ul>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="text"
+                  className="win-input"
+                  value={fileName}
+                  onChange={(e) => setFileName(e.target.value)}
+                  disabled={loading || !activePet.is_alive}
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="button"
+                  className="win-btn"
+                  onClick={() => handleAction('eat')}
+                  disabled={loading || !activePet.is_alive}
+                  style={{ padding: '6px 14px' }}
+                >
+                  Feed
+                </button>
+              </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    type="text"
-                    className="win-input"
-                    value={fileName}
-                    onChange={(e) => setFileName(e.target.value)}
-                    disabled={loading || !activePet.is_alive}
-                    style={{ flex: 1 }}
-                  />
-                  <button
-                    type="button"
-                    className="win-btn"
-                    onClick={() => handleAction('eat')}
-                    disabled={loading || !activePet.is_alive}
-                    style={{ padding: '6px 14px' }}
-                  >
-                    Feed
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', gap: 10 }}>
-                  <button
-                    type="button"
-                    className="win-btn"
-                    onClick={() => handleAction('play')}
-                    disabled={loading || !activePet.is_alive}
-                    style={{ flex: 1, height: 38 }}
-                  >
-                    Play
-                  </button>
-                  <button
-                    type="button"
-                    className="win-btn"
-                    onClick={() => handleAction('sleep')}
-                    disabled={loading || !activePet.is_alive}
-                    style={{ flex: 1, height: 38 }}
-                  >
-                    Sleep
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p style={{ margin: 0 }}>No pets yet — enter a name and click Create.</p>
-            )}
-          </div>
-        </section>
-      </main>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  className="win-btn"
+                  onClick={() => handleAction('play')}
+                  disabled={loading || !activePet.is_alive}
+                  style={{ flex: 1, height: 38 }}
+                >
+                  Play
+                </button>
+                <button
+                  type="button"
+                  className="win-btn"
+                  onClick={() => handleAction('sleep')}
+                  disabled={loading || !activePet.is_alive}
+                  style={{ flex: 1, height: 38 }}
+                >
+                  Sleep
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+      )}
 
       <Taskbar
-        activePet={activePet}
+        activePet={showCreateScreen ? null : activePet}
         statusText={statusText}
         pets={pets}
-        onNewPetMode={() => setActivePet(null)}
+        onNewPetMode={() => {
+          setShowCreateScreen(true)
+          setIsExtractDialogOpen(true)
+          setError('')
+        }}
         onRefreshPet={handleRefresh}
-        onSelectExistingPet={(chosen) => setActivePet(chosen)}
+        onSelectExistingPet={(chosen) => {
+          setActivePet(chosen)
+          setShowCreateScreen(false)
+          setError('')
+        }}
       />
     </div>
   )

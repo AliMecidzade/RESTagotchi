@@ -25,3 +25,10 @@
   flex-direction: column;
   gap: 20px;
 }
+
+.desktop-stage--create {
+  min-height: calc(100vh - 36px);
+  padding-bottom: 36px;
+  justify-content: center;
+  align-items: center;
+}
