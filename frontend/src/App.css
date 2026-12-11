@@ -1,4 +1,6 @@
 @import './styles/win95.css';
 @import './styles/desktop.css';
 @import './styles/create-pet.css';
+@import './styles/stats.css';
+@import './styles/pet-stage.css';
 @import './styles/taskbar.css';

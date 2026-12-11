@@ -32,3 +32,24 @@
   justify-content: center;
   align-items: center;
 }
+
+.main-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  align-items: center;
+  flex: 1;
+}
+
+@media (max-width: 860px) {
+  .desktop-stage {
+    padding: 14px 12px 58px;
+    gap: 14px;
+  }
+
+  .main-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}

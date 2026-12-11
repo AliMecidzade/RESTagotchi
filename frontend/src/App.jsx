@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import { createPet, getPet, getPets, performAction } from './api/pets'
 import CreatePetScreen from './components/CreatePetScreen'
+import PetStage from './components/PetStage'
+import StatsWindow from './components/StatsWindow'
 import Taskbar from './components/Taskbar'
-import { getPetLevel, toDisplayStats } from './utils/petHelpers'
+import { PET_REPLIES, getPetLevel, toDisplayStats } from './utils/petHelpers'
 
 function App() {
   const [pets, setPets] = useState([])
@@ -11,9 +13,10 @@ function App() {
   const [showCreateScreen, setShowCreateScreen] = useState(true)
   const [isExtractDialogOpen, setIsExtractDialogOpen] = useState(true)
   const [newPetName, setNewPetName] = useState('Clippy')
-  const [fileName, setFileName] = useState('notes.docx')
+
+  const [cloudText, setCloudText] = useState('I am the one who knocks')
+  const [petBounceKey, setPetBounceKey] = useState(0)
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -38,6 +41,30 @@ function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!activePet || !activePet.is_alive || showCreateScreen) {
+      return undefined
+    }
+
+    let ignore = false
+    const timerId = window.setInterval(async () => {
+      try {
+        const updated = await getPet(activePet.id)
+        if (!ignore && updated?.id) {
+          setActivePet(updated)
+          setPets((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
+        }
+      } catch {
+        // Ignore transient poll errors
+      }
+    }, 15000)
+
+    return () => {
+      ignore = true
+      window.clearInterval(timerId)
+    }
+  }, [activePet, showCreateScreen])
+
   function syncPet(updated) {
     setActivePet(updated)
     setPets((prev) => {
@@ -50,14 +77,13 @@ function App() {
     event.preventDefault()
     setLoading(true)
     setError('')
-    setMessage('')
 
     try {
       const data = await createPet(newPetName)
       syncPet(data)
       setShowCreateScreen(false)
       setIsExtractDialogOpen(false)
-      setMessage(`Pet "${data.name}" extracted!`)
+      setCloudText('I am the one who knocks')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -84,16 +110,19 @@ function App() {
     if (!activePet) return
     setLoading(true)
     setError('')
-    setMessage('')
 
     try {
-      const data = await performAction(activePet.id, actionName, fileName)
+      const data = await performAction(activePet.id, actionName, 'report_2026.pdf')
       syncPet(data)
+
       if (actionName === 'eat' && data.meal) {
         const restored = data.meal.saturation_restored ?? data.meal.hunger_restored ?? 0
-        setMessage(`Fed ${data.meal.file} (+${restored}% Food)`)
-      } else {
-        setMessage(`Action "${actionName}" completed`)
+        setCloudText(`Yum! Ate ${data.meal.file}\n(+${restored}% Food)`)
+      } else if (actionName === 'play') {
+        setPetBounceKey((k) => k + 1)
+        setCloudText('Woohoo! That mini-game was fun!\n(+25% Happiness)')
+      } else if (actionName === 'sleep') {
+        setCloudText('Feeling rested!\n(+50% Energy restored)')
       }
     } catch (err) {
       if (err.pet) {
@@ -103,6 +132,12 @@ function App() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function handlePetClippy() {
+    if (!activePet?.is_alive) return
+    setPetBounceKey((k) => k + 1)
+    setCloudText(PET_REPLIES[petBounceKey % PET_REPLIES.length])
   }
 
   function handleCloseExtractDialog() {
@@ -115,11 +150,14 @@ function App() {
 
   const displayStats = toDisplayStats(activePet?.stats)
   const level = getPetLevel(activePet)
+  const isDead = Boolean(activePet && !activePet.is_alive)
 
   let statusText = 'No pet yet!'
   if (!showCreateScreen && activePet) {
-    statusText = activePet.is_alive ? `LVL ${level} • Alive` : `LVL ${level} • Dead`
+    statusText = isDead ? `LVL ${level} • Dead` : `LVL ${level} • Alive`
   }
+
+  const displayedCloud = isDead ? 'X_X  System halted...' : cloudText
 
   return (
     <div className="desktop">
@@ -151,78 +189,21 @@ function App() {
           onSubmit={handleCreatePet}
         />
       ) : (
-        <main className="desktop-stage" style={{ alignItems: 'center', justifyContent: 'center' }}>
-          <section className="win-window" style={{ width: '100%', maxWidth: 520 }}>
-            <div className="win-titlebar win-titlebar--bold">
-              <span>{activePet.name}.exe</span>
-            </div>
+        <main className="desktop-stage">
+          <div className="main-layout">
+            <StatsWindow pet={activePet} displayStats={displayStats} level={level} />
 
-            <div style={{ padding: 20, display: 'grid', gap: 16 }}>
-              {message && <p style={{ margin: 0, color: 'var(--status-good)', fontWeight: 700 }}>{message}</p>}
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h2 style={{ margin: 0, fontSize: 18 }}>
-                  {activePet.name} • LVL {level}
-                </h2>
-                <button
-                  type="button"
-                  className="win-btn"
-                  onClick={handleRefresh}
-                  disabled={loading}
-                  style={{ padding: '4px 12px' }}
-                >
-                  Refresh
-                </button>
-              </div>
-
-              <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
-                <li>Food: {displayStats.food}%</li>
-                <li>Energy: {displayStats.energy}%</li>
-                <li>Happiness: {displayStats.happiness}%</li>
-              </ul>
-
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input
-                  type="text"
-                  className="win-input"
-                  value={fileName}
-                  onChange={(e) => setFileName(e.target.value)}
-                  disabled={loading || !activePet.is_alive}
-                  style={{ flex: 1 }}
-                />
-                <button
-                  type="button"
-                  className="win-btn"
-                  onClick={() => handleAction('eat')}
-                  disabled={loading || !activePet.is_alive}
-                  style={{ padding: '6px 14px' }}
-                >
-                  Feed
-                </button>
-              </div>
-
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button
-                  type="button"
-                  className="win-btn"
-                  onClick={() => handleAction('play')}
-                  disabled={loading || !activePet.is_alive}
-                  style={{ flex: 1, height: 38 }}
-                >
-                  Play
-                </button>
-                <button
-                  type="button"
-                  className="win-btn"
-                  onClick={() => handleAction('sleep')}
-                  disabled={loading || !activePet.is_alive}
-                  style={{ flex: 1, height: 38 }}
-                >
-                  Sleep
-                </button>
-              </div>
-            </div>
-          </section>
+            <PetStage
+              pet={activePet}
+              displayedCloud={displayedCloud}
+              petBounceKey={petBounceKey}
+              loading={loading}
+              onFeed={() => handleAction('eat')}
+              onSleep={() => handleAction('sleep')}
+              onPlay={() => handleAction('play')}
+              onPet={handlePetClippy}
+            />
+          </div>
         </main>
       )}
 
@@ -239,6 +220,7 @@ function App() {
         onSelectExistingPet={(chosen) => {
           setActivePet(chosen)
           setShowCreateScreen(false)
+          setCloudText(chosen.is_alive ? 'I am the one who knocks' : 'X_X  System halted...')
           setError('')
         }}
       />
