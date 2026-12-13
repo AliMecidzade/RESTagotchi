@@ -8,6 +8,12 @@
   gap: 6px;
 }
 
+.pet-arena--drop-active {
+  outline: 3px dashed #fffdd0;
+  outline-offset: 8px;
+  background: rgba(255, 253, 208, 0.08);
+}
+
 .cloud-card {
   width: 310px;
   max-width: 100%;
@@ -42,6 +48,10 @@
   pointer-events: none;
   z-index: 1;
   transform: translateY(16px);
+}
+
+.desktop--night .clippy-backdrop {
+  opacity: 0.85;
 }
 
 .clippy-img {

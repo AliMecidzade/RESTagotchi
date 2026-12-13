@@ -1,6 +1,6 @@
 import { getBarColor, getContextualTip } from '../utils/petHelpers'
 
-function StatsWindow({ pet, displayStats, level }) {
+function StatsWindow({ pet, displayStats, level, isSleeping }) {
   return (
     <section className="win-window stats-window" aria-label="Clippy stats">
       <div className="win-titlebar">
@@ -29,6 +29,9 @@ function StatsWindow({ pet, displayStats, level }) {
         <div className="stat-row">
           <div className="stat-row__header">
             <span className="stat-row__label">Energy ({displayStats.energy}%)</span>
+            {isSleeping && pet.is_alive && (
+              <span className="stat-row__boost">+50% Energy ⚡</span>
+            )}
           </div>
           <div className="stat-track">
             <div
