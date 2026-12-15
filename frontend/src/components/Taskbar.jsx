@@ -22,7 +22,7 @@ function Taskbar({
     return () => window.removeEventListener('click', closeMenu)
   }, [isStartMenuOpen])
 
-  const recentPets = pets.slice(-5).reverse()
+  const orderedPets = pets.slice().reverse()
 
   return (
     <footer className="taskbar">
@@ -72,23 +72,27 @@ function Taskbar({
                 Refresh stats
               </button>
             )}
-            {recentPets.length > 0 && (
+            {orderedPets.length > 0 && (
               <>
                 <div className="start-menu__divider" />
-                <div className="start-menu__section-label">Recent pets</div>
-                {recentPets.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="start-menu__item"
-                    onClick={() => {
-                      setIsStartMenuOpen(false)
-                      onSelectExistingPet(item)
-                    }}
-                  >
-                    {item.is_alive ? '📎' : '💀'} {item.name}
-                  </button>
-                ))}
+                <div className="start-menu__section-label">
+                  Pets &amp; Graveyard ({orderedPets.length})
+                </div>
+                <div className="start-menu__pets">
+                  {orderedPets.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="start-menu__item"
+                      onClick={() => {
+                        setIsStartMenuOpen(false)
+                        onSelectExistingPet(item)
+                      }}
+                    >
+                      {item.is_alive ? '📎' : '💀'} {item.name}
+                    </button>
+                  ))}
+                </div>
               </>
             )}
           </div>

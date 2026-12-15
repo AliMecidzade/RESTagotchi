@@ -95,32 +95,57 @@
   height: 64px;
 }
 
+@media (max-width: 1100px) {
+  .pet-arena {
+    min-height: 360px;
+  }
+
+  .action-bar {
+    gap: 14px;
+  }
+
+  .action-btn {
+    width: 170px;
+    height: 56px;
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 860px) {
   .pet-arena {
     order: -1;
     min-height: auto;
-    gap: 10px;
+    gap: 6px;
+  }
+
+  .cloud-card {
+    width: 100%;
+    max-width: 300px;
+    min-height: 42px;
+    padding: 6px 10px;
+    font-size: 13px;
   }
 
   .clippy-backdrop {
-    width: min(320px, 84vw);
-    max-height: 280px;
-    transform: translateY(10px);
+    width: min(215px, 52vw);
+    max-height: 155px;
+    transform: translateY(6px);
   }
 
   .clippy-img {
-    width: min(260px, 68vw);
-    max-height: 260px;
+    width: min(175px, 44vw);
+    max-height: 145px;
   }
 
   .action-bar {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    gap: 8px;
   }
 
   .action-btn {
     width: 100%;
-    height: 52px;
+    height: 42px;
+    font-size: 14px;
   }
 }

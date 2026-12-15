@@ -110,7 +110,7 @@
 
 .modal-overlay {
   position: fixed;
-  inset: 0 0 36px 0;
+  inset: 0 0 38px 0;
   background: rgba(0, 0, 0, 0.25);
   display: flex;
   align-items: center;
@@ -135,4 +135,20 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .win-titlebar {
+    height: 28px;
+    font-size: 15px;
+  }
+
+  .win-btn {
+    font-size: 14px;
+  }
+
+  .modal-overlay {
+    inset: 0 0 36px 0;
+    padding: 10px;
+  }
 }

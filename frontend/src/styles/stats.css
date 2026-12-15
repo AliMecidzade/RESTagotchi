@@ -72,14 +72,68 @@
   align-items: center;
 }
 
+@media (max-width: 1100px) {
+  .stats-window {
+    width: 330px;
+    min-height: 410px;
+  }
+
+  .stats-window__body {
+    padding: 16px 18px 18px;
+  }
+
+  .stats-window__name,
+  .stat-row__label,
+  .stats-tip-box {
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 860px) {
   .stats-window {
     width: 100%;
     min-height: auto;
   }
 
+  .stats-window__body {
+    padding: 10px 12px;
+  }
+
+  .stats-window__name {
+    font-size: 14px;
+  }
+
+  .stats-window__age {
+    margin: 2px 0 8px;
+    font-size: 12px;
+  }
+
+  .stat-row {
+    margin-bottom: 8px;
+  }
+
+  .stat-row__header {
+    margin-bottom: 2px;
+  }
+
+  .stat-row__label {
+    font-size: 13px;
+  }
+
+  .stat-track {
+    height: 15px;
+    padding: 2px;
+  }
+
+  .stat-fill {
+    height: 11px;
+  }
+
   .stats-tip-box {
-    min-height: 64px;
-    margin-top: 12px;
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.2;
   }
 }
