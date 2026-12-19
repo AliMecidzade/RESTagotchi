@@ -18,7 +18,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      include: ['src/api/**/*.js', 'src/utils/**/*.js', 'src/components/FatalErrorModal.jsx', 'src/components/CreatePetScreen.jsx'],
+      include: [
+        'src/api/**/*.js',
+        'src/utils/**/*.js',
+        'src/components/FatalErrorModal.jsx',
+        'src/components/CreatePetScreen.jsx',
+        'src/components/StatsWindow.jsx',
+        'src/components/Taskbar.jsx',
+      ],
     },
   },
 })
