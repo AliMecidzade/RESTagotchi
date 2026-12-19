@@ -13,12 +13,12 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'node',
+    environment: 'jsdom',
     globals: true,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      include: ['src/api/**/*.js', 'src/utils/**/*.js'],
+      include: ['src/api/**/*.js', 'src/utils/**/*.js', 'src/components/FatalErrorModal.jsx', 'src/components/CreatePetScreen.jsx'],
     },
   },
 })
