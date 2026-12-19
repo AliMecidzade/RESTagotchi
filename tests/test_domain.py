@@ -3,6 +3,7 @@
 import pytest
 
 from domain import (
+    Clock,
     EatAction,
     Effect,
     Food,
@@ -94,4 +95,56 @@ def test_die_keeps_original_cause_of_death():
     pet.die("hunger", now)
     pet.die("boredom", now + timedelta(minutes=1))
     assert pet.cause_of_death == "hunger"
+
+
+def test_time_decay_apply_ignores_non_positive_elapsed():
+    decay = TimeDecay()
+    stats = PetStats(happiness=80, saturation=70, energy=80)
+    decay.apply(stats, 0)
+    decay.apply(stats, -10)
+    assert stats.to_dict() == {"happiness": 80.0, "saturation": 70.0, "energy": 80.0}
+
+
+def test_time_decay_reports_immediate_death_when_stat_is_zero():
+    decay = TimeDecay()
+    stats = PetStats(happiness=80, saturation=0, energy=80)
+    assert decay.time_until_death(stats) == (0.0, "hunger")
+
+
+def test_time_decay_returns_none_when_rates_are_zero():
+    class ZeroDecay(TimeDecay):
+        per_minute = Effect(happiness=0.0, saturation=0.0, energy=0.0)
+
+    decay = ZeroDecay()
+    stats = PetStats(happiness=80, saturation=70, energy=80)
+    assert decay.time_until_death(stats) is None
+
+
+def test_time_decay_ignores_positive_rates_that_cannot_kill():
+    class HealingDecay(TimeDecay):
+        per_minute = Effect(happiness=1.0, saturation=1.0, energy=1.0)
+
+    decay = HealingDecay()
+    stats = PetStats(happiness=80, saturation=70, energy=80)
+    assert decay.time_until_death(stats) is None
+
+
+def test_food_validation_rejects_negative_saturation_or_empty_extensions():
+    with pytest.raises(ValueError, match="zero or positive"):
+        Food("bad", "Bad", ("txt",), -5)
+    with pytest.raises(ValueError, match="at least one extension"):
+        Food("bad", "Bad", (), 5)
+
+
+def test_eat_action_without_food_raises_food_error():
+    action = EatAction()
+    with pytest.raises(FoodError):
+        action.apply(PetStats())
+    with pytest.raises(FoodError):
+        action.meal_dict()
+
+
+def test_clock_returns_utc_aware_datetime():
+    now = Clock().now()
+    assert now.tzinfo is UTC
 
