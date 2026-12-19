@@ -5,6 +5,10 @@
     pointer-events: none;
   }
 
+  .modal-overlay--desktop.modal-overlay--front {
+    z-index: 26;
+  }
+
   .modal-overlay--desktop .win-window {
     pointer-events: auto;
   }

@@ -1,9 +1,20 @@
 import { getBarColor, getContextualTip } from '../utils/petHelpers'
 
-function StatsWindow({ pet, displayStats, level, isSleeping }) {
+function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFocus }) {
   return (
-    <section className="win-window stats-window" aria-label="Clippy stats">
-      <div className="win-titlebar">
+    <section
+      className={`win-window stats-window ${isFront ? 'win-window--front' : ''}`}
+      aria-label="Clippy stats"
+      style={drag.style}
+      onPointerDown={onFocus}
+    >
+      <div
+        className={`win-titlebar win-titlebar--draggable ${
+          drag.isDragging ? 'win-titlebar--dragging' : ''
+        }`}
+        onPointerDown={drag.handlePointerDown}
+        onDoubleClick={drag.resetPosition}
+      >
         <span>Clippy_Stats.exe</span>
       </div>
 

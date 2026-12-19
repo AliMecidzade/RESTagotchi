@@ -1,12 +1,24 @@
-function FatalErrorModal({ deathText, onRestart }) {
+function FatalErrorModal({ deathText, isFront, drag, onFocus, onRestart }) {
   return (
-    <div className="modal-overlay modal-overlay--desktop">
+    <div
+      className={`modal-overlay modal-overlay--desktop ${
+        isFront ? 'modal-overlay--front' : ''
+      }`}
+    >
       <section
-        className="win-window fatal-window"
+        className={`win-window fatal-window ${isFront ? 'win-window--front' : ''}`}
         role="alertdialog"
         aria-label="Fatal Error"
+        style={drag.style}
+        onPointerDown={onFocus}
       >
-        <div className="win-titlebar win-titlebar--bold win-titlebar--danger">
+        <div
+          className={`win-titlebar win-titlebar--bold win-titlebar--danger win-titlebar--draggable ${
+            drag.isDragging ? 'win-titlebar--dragging' : ''
+          }`}
+          onPointerDown={drag.handlePointerDown}
+          onDoubleClick={drag.resetPosition}
+        >
           <span>Clippy.exe — Fatal Error</span>
         </div>
         <div className="fatal-window__body">

@@ -7,6 +7,7 @@ import FeedModal from './components/FeedModal'
 import PetStage from './components/PetStage'
 import StatsWindow from './components/StatsWindow'
 import Taskbar from './components/Taskbar'
+import { useDraggable } from './hooks/useDraggable'
 import {
   DEATH_MESSAGES,
   FALLBACK_QUICK_FILES,
@@ -31,6 +32,12 @@ function App() {
   const [petBounceKey, setPetBounceKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [frontWindow, setFrontWindow] = useState('feed')
+
+  const extractDrag = useDraggable()
+  const statsDrag = useDraggable()
+  const feedDrag = useDraggable()
+  const fatalDrag = useDraggable()
 
   function syncPetInList(updatedPet) {
     setActivePet(updatedPet)
@@ -46,6 +53,7 @@ function App() {
     syncPetInList(deadPet)
     setIsSleeping(false)
     setIsFeedOpen(false)
+    setFrontWindow('fatal')
   }
 
   useEffect(() => {
@@ -91,6 +99,7 @@ function App() {
           if (!updated.is_alive) {
             setIsSleeping(false)
             setIsFeedOpen(false)
+            setFrontWindow('fatal')
           }
         }
       } catch {
@@ -112,6 +121,8 @@ function App() {
     try {
       const data = await createPet(newPetName)
       syncPetInList(data)
+      statsDrag.resetPosition()
+      fatalDrag.resetPosition()
       setShowCreateScreen(false)
       setIsExtractDialogOpen(false)
       setIsSleeping(false)
@@ -263,7 +274,9 @@ function App() {
           isExtractDialogOpen={isExtractDialogOpen}
           newPetName={newPetName}
           loading={loading}
+          drag={extractDrag}
           onOpenDialog={() => {
+            extractDrag.resetPosition()
             setError('')
             setIsExtractDialogOpen(true)
           }}
@@ -279,6 +292,9 @@ function App() {
               displayStats={displayStats}
               level={level}
               isSleeping={isSleeping}
+              isFront={frontWindow === 'stats'}
+              drag={statsDrag}
+              onFocus={() => setFrontWindow('stats')}
             />
 
             <PetStage
@@ -295,6 +311,8 @@ function App() {
               }}
               onOpenFeed={() => {
                 setError('')
+                feedDrag.resetPosition()
+                setFrontWindow('feed')
                 setIsFeedOpen(true)
               }}
               onSleep={() => handleAction('sleep')}
@@ -310,6 +328,9 @@ function App() {
               matchedFood={matchedFood}
               quickFoodOptions={quickFoodOptions}
               loading={loading}
+              isFront={frontWindow === 'feed'}
+              drag={feedDrag}
+              onFocus={() => setFrontWindow('feed')}
               onClose={() => setIsFeedOpen(false)}
               onSelectFile={(fileName) => {
                 setSelectedFile(fileName)
@@ -322,7 +343,13 @@ function App() {
           {isDead && (
             <FatalErrorModal
               deathText={deathText}
+              isFront={frontWindow === 'fatal'}
+              drag={fatalDrag}
+              onFocus={() => setFrontWindow('fatal')}
               onRestart={() => {
+                extractDrag.resetPosition()
+                statsDrag.resetPosition()
+                fatalDrag.resetPosition()
                 setShowCreateScreen(true)
                 setIsExtractDialogOpen(true)
                 setIsFeedOpen(false)
@@ -339,6 +366,7 @@ function App() {
         statusText={statusText}
         pets={pets}
         onNewPetMode={() => {
+          extractDrag.resetPosition()
           setShowCreateScreen(true)
           setIsExtractDialogOpen(true)
           setIsFeedOpen(false)
@@ -347,12 +375,18 @@ function App() {
         }}
         onRefreshPet={handleRefreshPet}
         onSelectExistingPet={(chosen) => {
+          statsDrag.resetPosition()
+          feedDrag.resetPosition()
+          fatalDrag.resetPosition()
           setActivePet(chosen)
           setShowCreateScreen(false)
           setIsExtractDialogOpen(false)
           setIsSleeping(false)
           setIsFeedOpen(false)
           setCloudText(chosen.is_alive ? 'I am the one who knocks' : 'X_X  System halted...')
+          if (!chosen.is_alive) {
+            setFrontWindow('fatal')
+          }
           setError('')
         }}
       />
