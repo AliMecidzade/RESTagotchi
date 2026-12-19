@@ -12,4 +12,13 @@ export default defineConfig({
       },
     },
   },
+  test: {
+    environment: 'node',
+    globals: true,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov'],
+      include: ['src/api/**/*.js', 'src/utils/**/*.js'],
+    },
+  },
 })
