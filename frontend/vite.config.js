@@ -25,6 +25,8 @@ export default defineConfig({
         'src/components/CreatePetScreen.jsx',
         'src/components/StatsWindow.jsx',
         'src/components/Taskbar.jsx',
+        'src/components/FeedModal.jsx',
+        'src/components/PetStage.jsx',
       ],
     },
   },
