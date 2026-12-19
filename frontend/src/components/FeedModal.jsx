@@ -6,6 +6,9 @@ function FeedModal({
   matchedFood,
   quickFoodOptions,
   loading,
+  isFront,
+  drag,
+  onFocus,
   onClose,
   onSelectFile,
   onFeedNow,
@@ -44,9 +47,24 @@ function FeedModal({
     : null
 
   return (
-    <div className="modal-overlay modal-overlay--desktop">
-      <section className="win-window feed-window" aria-label="Feed Box">
-        <div className="win-titlebar win-titlebar--bold">
+    <div
+      className={`modal-overlay modal-overlay--desktop ${
+        isFront ? 'modal-overlay--front' : ''
+      }`}
+    >
+      <section
+        className={`win-window feed-window ${isFront ? 'win-window--front' : ''}`}
+        aria-label="Feed Box"
+        style={drag.style}
+        onPointerDown={onFocus}
+      >
+        <div
+          className={`win-titlebar win-titlebar--bold win-titlebar--draggable ${
+            drag.isDragging ? 'win-titlebar--dragging' : ''
+          }`}
+          onPointerDown={drag.handlePointerDown}
+          onDoubleClick={drag.resetPosition}
+        >
           <span>Feed_Box.exe — Feed Clippy</span>
           <button
             type="button"

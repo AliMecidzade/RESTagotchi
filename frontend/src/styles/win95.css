@@ -29,6 +29,15 @@
   background: var(--header-danger);
 }
 
+.win-titlebar--draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.win-titlebar--dragging {
+  cursor: grabbing;
+}
+
 .win-close-btn {
   width: 20px;
   height: 20px;
@@ -138,9 +147,18 @@
 }
 
 @media (max-width: 860px) {
+  .win-window {
+    transform: none !important;
+  }
+
   .win-titlebar {
     height: 28px;
     font-size: 15px;
+  }
+
+  .win-titlebar--draggable {
+    cursor: default;
+    touch-action: auto;
   }
 
   .win-btn {

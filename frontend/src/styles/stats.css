@@ -1,10 +1,14 @@
 .stats-window {
   position: relative;
-  z-index: 5;
+  z-index: 10;
   width: 380px;
   max-width: 100%;
   min-height: 460px;
   align-self: start;
+}
+
+.stats-window.win-window--front {
+  z-index: 27;
 }
 
 .stats-window__body {
@@ -90,9 +94,11 @@
 }
 
 @media (max-width: 860px) {
-  .stats-window {
+  .stats-window,
+  .stats-window.win-window--front {
     width: 100%;
     min-height: auto;
+    z-index: 5;
   }
 
   .stats-window__body {

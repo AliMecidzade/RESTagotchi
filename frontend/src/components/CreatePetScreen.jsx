@@ -4,6 +4,7 @@ function CreatePetScreen({
   isExtractDialogOpen,
   newPetName,
   loading,
+  drag,
   onOpenDialog,
   onCloseDialog,
   onNameChange,
@@ -17,8 +18,18 @@ function CreatePetScreen({
       </button>
 
       {isExtractDialogOpen && (
-        <section className="win-window extract-window" aria-label="Extract clippy.zip">
-          <div className="win-titlebar">
+        <section
+          className="win-window extract-window"
+          aria-label="Extract clippy.zip"
+          style={drag.style}
+        >
+          <div
+            className={`win-titlebar win-titlebar--draggable ${
+              drag.isDragging ? 'win-titlebar--dragging' : ''
+            }`}
+            onPointerDown={drag.handlePointerDown}
+            onDoubleClick={drag.resetPosition}
+          >
             <span>Extract clippy.zip</span>
             <button
               type="button"
