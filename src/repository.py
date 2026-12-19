@@ -27,6 +27,10 @@ class PetRepository(ABC):
     def list_all(self) -> list[Pet]:
         raise NotImplementedError
 
+    @abstractmethod
+    def delete(self, pet_id: str) -> bool:
+        raise NotImplementedError
+
 
 class JsonPetRepository(PetRepository):
     def __init__(self, path: Path) -> None:
@@ -54,6 +58,15 @@ class JsonPetRepository(PetRepository):
             pets = list(self._read().values())
         pets.sort(key=lambda pet: (pet.created_at, pet.id))
         return pets
+
+    def delete(self, pet_id: str) -> bool:
+        with self._lock:
+            stored = self._read()
+            if pet_id not in stored:
+                return False
+            del stored[pet_id]
+            self._write(stored)
+        return True
 
     def _read(self) -> dict[str, Pet]:
         if not self.path.exists():

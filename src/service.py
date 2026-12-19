@@ -69,6 +69,13 @@ class PetService:
     def list_foods(self) -> list[dict]:
         return [food.to_dict() for food in FOOD_CATALOG]
 
+    def delete_pet(self, pet_id: str) -> None:
+        if not self.repository.delete(pet_id):
+            raise PetNotFoundError(pet_id)
+
+    def count_pets(self) -> int:
+        return len(self.repository.list_all())
+
     def _require(self, pet_id: str) -> Pet:
         pet = self.repository.get(pet_id)
         if pet is None:

@@ -330,10 +330,19 @@ class SleepAction(Action):
     effect = Effect(happiness=5, saturation=-10, energy=50)
 
 
+class PetAction(Action):
+    """Pet Clippy: a gentle interaction that boosts happiness."""
+
+    name = "pet"
+    label = "Pet"
+    effect = Effect(happiness=5)
+
+
 ACTIONS: dict[str, Action] = {
     EatAction.name: EatAction(),
     PlayAction.name: PlayAction(),
     SleepAction.name: SleepAction(),
+    PetAction.name: PetAction(),
 }
 
 

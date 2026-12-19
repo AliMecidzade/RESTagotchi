@@ -1,8 +1,8 @@
-﻿import pytest
+import pytest
 
 
 def test_foods_restore_different_amounts_of_saturation(client):
-    response = client.get("/foods")
+    response = client.get("/api/foods")
     assert response.status_code == 200
     foods = response.get_json()
     restored = [food["saturation_restored"] for food in foods]
@@ -21,11 +21,11 @@ def test_foods_restore_different_amounts_of_saturation(client):
 
 def test_feeding_a_file_uses_its_type(client, create_pet):
     pet = create_pet()
-    client.post(f"/pets/{pet['id']}/actions/play")
-    client.post(f"/pets/{pet['id']}/actions/play")
+    client.post(f"/api/pets/{pet['id']}/actions/play")
+    client.post(f"/api/pets/{pet['id']}/actions/play")
 
     text = client.post(
-        f"/pets/{pet['id']}/actions/eat",
+        f"/api/pets/{pet['id']}/actions/eat",
         json={"file": "notes.txt"},
     )
     assert text.status_code == 200
@@ -38,10 +38,10 @@ def test_feeding_a_file_uses_its_type(client, create_pet):
     }
 
     other = create_pet("Office")
-    client.post(f"/pets/{other['id']}/actions/play")
-    client.post(f"/pets/{other['id']}/actions/play")
+    client.post(f"/api/pets/{other['id']}/actions/play")
+    client.post(f"/api/pets/{other['id']}/actions/play")
     sheet = client.post(
-        f"/pets/{other['id']}/actions/eat",
+        f"/api/pets/{other['id']}/actions/eat",
         json={"file": "budget.XLSX"},
     )
     assert sheet.status_code == 200
@@ -54,9 +54,9 @@ def test_feeding_a_file_uses_its_type(client, create_pet):
 def test_word_aliases_and_nested_names(client, create_pet):
     legacy = create_pet("Legacy")
     modern = create_pet("Modern")
-    old = client.post(f"/pets/{legacy['id']}/actions/eat", json={"file": "letter.doc"})
+    old = client.post(f"/api/pets/{legacy['id']}/actions/eat", json={"file": "letter.doc"})
     new = client.post(
-        f"/pets/{modern['id']}/actions/eat",
+        f"/api/pets/{modern['id']}/actions/eat",
         json={"file": "folder/letter.final.docx"},
     )
     assert old.status_code == 200
@@ -68,23 +68,23 @@ def test_word_aliases_and_nested_names(client, create_pet):
 @pytest.mark.parametrize("payload", [{}, {"file": ""}, {"file": "   "}, {"file": "../../etc/passwd"}])
 def test_invalid_or_missing_file_is_rejected(client, create_pet, payload):
     pet = create_pet()
-    response = client.post(f"/pets/{pet['id']}/actions/eat", json=payload)
+    response = client.post(f"/api/pets/{pet['id']}/actions/eat", json=payload)
     assert response.status_code == 400
     assert "error" in response.get_json()
-    assert client.get(f"/pets/{pet['id']}").get_json()["stats"]["saturation"] == pet["stats"]["saturation"]
+    assert client.get(f"/api/pets/{pet['id']}").get_json()["stats"]["saturation"] == pet["stats"]["saturation"]
 
 
 def test_unknown_file_extension_is_rejected(client, create_pet):
     pet = create_pet()
-    unknown = client.post(f"/pets/{pet['id']}/actions/eat", json={"file": "virus.bat"})
+    unknown = client.post(f"/api/pets/{pet['id']}/actions/eat", json={"file": "virus.bat"})
     assert unknown.status_code == 400
     assert "Unknown file type '.bat'" in unknown.get_json()["error"]
-    assert client.get(f"/pets/{pet['id']}").get_json()["stats"]["saturation"] == pet["stats"]["saturation"]
+    assert client.get(f"/api/pets/{pet['id']}").get_json()["stats"]["saturation"] == pet["stats"]["saturation"]
 
 
 def test_other_actions_still_work(client, create_pet):
     pet = create_pet()
-    played = client.post(f"/pets/{pet['id']}/actions/play")
+    played = client.post(f"/api/pets/{pet['id']}/actions/play")
     assert played.status_code == 200
     assert "meal" not in played.get_json()
     assert played.get_json()["stats"]["happiness"] > pet["stats"]["happiness"]

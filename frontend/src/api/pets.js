@@ -57,6 +57,14 @@ export function getPet(petId) {
   return requestJson(`/api/pets/${petId}`, undefined, 'Failed to refresh stats')
 }
 
+export function deletePet(petId) {
+  return requestJson(
+    `/api/pets/${petId}`,
+    { method: 'DELETE' },
+    'Failed to delete pet'
+  )
+}
+
 export function performAction(petId, actionName, fileName) {
   const options = { method: 'POST' }
   if (actionName === 'eat') {

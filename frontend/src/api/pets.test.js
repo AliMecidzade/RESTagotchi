@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPet, getFoods, getPet, getPets, performAction } from './pets'
+import { createPet, deletePet, getFoods, getPet, getPets, performAction } from './pets'
 
 function mockFetch({ ok = true, status = 200, text = '{}' }) {
   globalThis.fetch = vi.fn().mockResolvedValue({
@@ -36,6 +36,14 @@ describe('pets API client', () => {
     mockFetch({ text: JSON.stringify({ id: 'abc' }) })
     await expect(getPet('abc')).resolves.toEqual({ id: 'abc' })
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc', undefined)
+  })
+
+  it('deletes a pet', async () => {
+    mockFetch({ status: 204, text: '' })
+    await expect(deletePet('abc')).resolves.toEqual({})
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc', {
+      method: 'DELETE',
+    })
   })
 
   it('performs eat and non-eat actions', async () => {

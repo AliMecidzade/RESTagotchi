@@ -1,4 +1,4 @@
-﻿import json
+import json
 from datetime import UTC, datetime, timedelta
 
 from app import create_app
@@ -10,24 +10,24 @@ def test_neglect_kills_by_hunger_and_then_time_stops(client, clock, create_pet):
     pet = create_pet()
 
     clock.advance(minutes=34)
-    still_alive = client.get(f"/pets/{pet['id']}").get_json()
+    still_alive = client.get(f"/api/pets/{pet['id']}").get_json()
     assert still_alive["is_alive"] is True
     assert still_alive["stats"]["saturation"] == 2
 
     clock.advance(minutes=1)
-    dead = client.get(f"/pets/{pet['id']}").get_json()
+    dead = client.get(f"/api/pets/{pet['id']}").get_json()
     assert dead["is_alive"] is False
     assert dead["cause_of_death"] == "hunger"
     assert dead["stats"] == {"happiness": 45, "saturation": 0, "energy": 45}
     assert dead["died_at"] == dead["updated_at"]
 
     clock.advance(hours=5)
-    later = client.get(f"/pets/{pet['id']}").get_json()
+    later = client.get(f"/api/pets/{pet['id']}").get_json()
     assert later["stats"] == dead["stats"]
     assert later["died_at"] == dead["died_at"]
     assert later["updated_at"] == dead["updated_at"]
 
-    refused = client.post(f"/pets/{pet['id']}/actions/play")
+    refused = client.post(f"/api/pets/{pet['id']}/actions/play")
     assert refused.status_code == 409
     body = refused.get_json()
     assert body["error"] == "Pet is dead"
@@ -39,11 +39,11 @@ def test_play_can_kill_from_exhaustion(client, create_pet):
     pet = create_pet()
 
     for _ in range(3):
-        response = client.post(f"/pets/{pet['id']}/actions/play")
+        response = client.post(f"/api/pets/{pet['id']}/actions/play")
         assert response.status_code == 200
         assert response.get_json()["is_alive"] is True
 
-    killing = client.post(f"/pets/{pet['id']}/actions/play")
+    killing = client.post(f"/api/pets/{pet['id']}/actions/play")
     assert killing.status_code == 200
     body = killing.get_json()
     assert body["is_alive"] is False
@@ -51,8 +51,8 @@ def test_play_can_kill_from_exhaustion(client, create_pet):
     assert body["stats"]["energy"] == 0
     assert body["stats"]["saturation"] == 10
 
-    assert client.post(f"/pets/{pet['id']}/actions/sleep").status_code == 409
-    assert client.post(f"/pets/{pet['id']}/actions/unknown").status_code == 409
+    assert client.post(f"/api/pets/{pet['id']}/actions/sleep").status_code == 409
+    assert client.post(f"/api/pets/{pet['id']}/actions/unknown").status_code == 409
 
 
 def test_sleeping_while_starving_kills(make_client, clock):
@@ -60,7 +60,7 @@ def test_sleeping_while_starving_kills(make_client, clock):
     pet = Pet("sleepy", "Sleepy", PetStats(happiness=50, saturation=5, energy=60), now, now)
     client = make_client(pets=[pet])
 
-    response = client.post("/pets/sleepy/actions/sleep")
+    response = client.post("/api/pets/sleepy/actions/sleep")
     assert response.status_code == 200
     body = response.get_json()
     assert body["is_alive"] is False
@@ -74,7 +74,7 @@ def test_a_miserable_meal_kills_from_boredom(make_client, clock):
     pet = Pet("sad", "Sad", PetStats(happiness=10, saturation=100, energy=100), now, now)
     client = make_client(pets=[pet])
 
-    response = client.post("/pets/sad/actions/eat", json={"file": "setup.exe"})
+    response = client.post("/api/pets/sad/actions/eat", json={"file": "setup.exe"})
     assert response.status_code == 200
     body = response.get_json()
     assert body["meal"]["kind"] == "program"
@@ -83,7 +83,7 @@ def test_a_miserable_meal_kills_from_boredom(make_client, clock):
     assert body["stats"]["happiness"] == 0
     assert body["stats"]["energy"] == 84
 
-    again = client.post("/pets/sad/actions/eat", json={"file": "notes.txt"})
+    again = client.post("/api/pets/sad/actions/eat", json={"file": "notes.txt"})
     assert again.status_code == 409
     assert again.get_json()["pet"]["stats"]["happiness"] == 0
 
@@ -94,7 +94,7 @@ def test_the_stat_that_hits_first_is_the_cause(make_client, clock):
     client = make_client(pets=[pet])
 
     clock.advance(minutes=10)
-    body = client.get("/pets/tired").get_json()
+    body = client.get("/api/pets/tired").get_json()
     assert body["cause_of_death"] == "fatigue"
     assert body["stats"] == {"happiness": 48, "saturation": 86, "energy": 0}
     assert body["died_at"] == (now + timedelta(minutes=2)).isoformat()
@@ -106,7 +106,7 @@ def test_boredom_from_being_left_alone(make_client, clock):
     client = make_client(pets=[pet])
 
     clock.advance(minutes=30)
-    body = client.get("/pets/lonely").get_json()
+    body = client.get("/api/pets/lonely").get_json()
     assert body["cause_of_death"] == "boredom"
     assert body["stats"] == {"happiness": 0, "saturation": 90, "energy": 95}
     assert body["died_at"] == (now + timedelta(minutes=5)).isoformat()
@@ -118,7 +118,7 @@ def test_time_can_kill_before_an_action_lands(make_client, clock):
     client = make_client(pets=[pet])
 
     clock.advance(seconds=30)
-    refused = client.post("/pets/hungry/actions/play")
+    refused = client.post("/api/pets/hungry/actions/play")
     assert refused.status_code == 409
     stats = refused.get_json()["pet"]["stats"]
     assert stats["saturation"] == 0
@@ -143,8 +143,12 @@ def test_old_saves_without_life_fields_stay_alive(tmp_path, clock):
         ),
         encoding="utf-8",
     )
-    client = create_app(JsonPetRepository(path), clock=clock).test_client()
-    body = client.get("/pets/legacy").get_json()
+    client = create_app(
+        JsonPetRepository(path),
+        clock=clock,
+        frontend_dir=tmp_path / "no-frontend",
+    ).test_client()
+    body = client.get("/api/pets/legacy").get_json()
     assert body["is_alive"] is True
     assert body["cause_of_death"] is None
     assert body["died_at"] is None

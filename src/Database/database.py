@@ -113,8 +113,6 @@ class SqlitePetRepository(PetRepository):
         pets.sort(key=lambda pet: (pet.created_at, pet.id))
         return pets
 
-    # Extra operation, not part of the interface yet.
-
     def delete(self, pet_id: str) -> bool:
         with closing(self._connect()) as connection, connection:
             cursor = connection.execute(
@@ -131,6 +129,7 @@ class SqlitePetRepository(PetRepository):
 
     def _open(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path, timeout=10)
+        connection.execute("PRAGMA journal_mode=WAL")
         connection.row_factory = sqlite3.Row
         return connection
 

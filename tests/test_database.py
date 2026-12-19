@@ -1,4 +1,4 @@
-﻿import sqlite3
+import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
@@ -73,6 +73,14 @@ def test_list_all_is_ordered_by_creation(repo):
     early = Pet.create("Early", NOW)
     repo.save_many([late, early])
     assert [pet.name for pet in repo.list_all()] == ["Early", "Late"]
+
+
+def test_delete(repo):
+    pet = Pet.create("Clippy", NOW)
+    repo.save(pet)
+    assert repo.delete(pet.id) is True
+    assert repo.get(pet.id) is None
+    assert repo.delete(pet.id) is False
 
 
 def test_save_many_with_nothing_is_a_no_op(repo):
@@ -187,14 +195,6 @@ def test_save_many_is_all_or_nothing(sqlite_repo):
     assert sqlite_repo.get(good.id) is None
 
 
-def test_delete(sqlite_repo):
-    pet = Pet.create("Clippy", NOW)
-    sqlite_repo.save(pet)
-    assert sqlite_repo.delete(pet.id) is True
-    assert sqlite_repo.get(pet.id) is None
-    assert sqlite_repo.delete(pet.id) is False
-
-
 def test_schema_setup_is_idempotent(tmp_path):
     path = tmp_path / "pets.db"
     pet = Pet.create("Clippy", NOW)
@@ -220,29 +220,41 @@ def test_old_schema_file_gives_a_clear_error(tmp_path):
 def test_api_on_sqlite_survives_a_restart(tmp_path, clock):
     path = tmp_path / "pets.db"
 
-    client = create_app(SqlitePetRepository(path), clock=clock).test_client()
-    pet = client.post("/pets", json={"name": "Clippy"}).get_json()
-    fed = client.post(f"/pets/{pet['id']}/actions/eat", json={"file": "notes.txt"})
+    client = create_app(
+        SqlitePetRepository(path),
+        clock=clock,
+        frontend_dir=tmp_path / "no-frontend",
+    ).test_client()
+    pet = client.post("/api/pets", json={"name": "Clippy"}).get_json()
+    fed = client.post(f"/api/pets/{pet['id']}/actions/eat", json={"file": "notes.txt"})
     assert fed.status_code == 200
     assert fed.get_json()["stats"]["saturation"] == 80
 
     clock.advance(minutes=50)
 
     # start a new app on the same db file to simulate a server restart
-    restarted = create_app(SqlitePetRepository(path), clock=clock).test_client()
-    body = restarted.get(f"/pets/{pet['id']}").get_json()
+    restarted = create_app(
+        SqlitePetRepository(path),
+        clock=clock,
+        frontend_dir=tmp_path / "no-frontend",
+    ).test_client()
+    body = restarted.get(f"/api/pets/{pet['id']}").get_json()
     assert body["is_alive"] is False
     assert body["cause_of_death"] == "hunger"
     assert body["stats"]["saturation"] == 0
 
-    listed = restarted.get("/pets").get_json()
+    listed = restarted.get("/api/pets").get_json()
     assert [p["id"] for p in listed] == [pet["id"]]
-    assert restarted.post(f"/pets/{pet['id']}/actions/play").status_code == 409
+    assert restarted.post(f"/api/pets/{pet['id']}/actions/play").status_code == 409
 
 
 def test_unknown_pet_is_404_on_sqlite(tmp_path, clock):
-    client = create_app(SqlitePetRepository(tmp_path / "pets.db"), clock=clock).test_client()
-    assert client.get("/pets/nope").status_code == 404
+    client = create_app(
+        SqlitePetRepository(tmp_path / "pets.db"),
+        clock=clock,
+        frontend_dir=tmp_path / "no-frontend",
+    ).test_client()
+    assert client.get("/api/pets/nope").status_code == 404
 
 
 # choosing storage type via env variables
