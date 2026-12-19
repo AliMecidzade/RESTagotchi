@@ -20,6 +20,7 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       include: [
         'src/api/**/*.js',
+        'src/hooks/**/*.js',
         'src/utils/**/*.js',
         'src/components/FatalErrorModal.jsx',
         'src/components/CreatePetScreen.jsx',

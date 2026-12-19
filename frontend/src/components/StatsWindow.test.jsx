@@ -15,6 +15,7 @@ describe('StatsWindow', () => {
         displayStats={{ food: 70, energy: 80, happiness: 90 }}
         level={3}
         isSleeping={false}
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 
@@ -33,6 +34,7 @@ describe('StatsWindow', () => {
         displayStats={{ food: 70, energy: 40, happiness: 60 }}
         level={1}
         isSleeping
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 

@@ -19,6 +19,7 @@ describe('CreatePetScreen', () => {
         onCloseDialog={vi.fn()}
         onNameChange={vi.fn()}
         onSubmit={vi.fn()}
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 
@@ -41,6 +42,7 @@ describe('CreatePetScreen', () => {
         onCloseDialog={onCloseDialog}
         onNameChange={onNameChange}
         onSubmit={onSubmit}
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 
@@ -66,6 +68,7 @@ describe('CreatePetScreen', () => {
         onCloseDialog={vi.fn()}
         onNameChange={vi.fn()}
         onSubmit={vi.fn()}
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 

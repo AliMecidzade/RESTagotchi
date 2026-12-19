@@ -28,6 +28,7 @@ describe('FeedModal', () => {
         onClose={onClose}
         onSelectFile={onSelectFile}
         onFeedNow={onFeedNow}
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 
@@ -52,6 +53,7 @@ describe('FeedModal', () => {
         onClose={vi.fn()}
         onSelectFile={vi.fn()}
         onFeedNow={vi.fn()}
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 
@@ -70,6 +72,7 @@ describe('FeedModal', () => {
         onClose={vi.fn()}
         onSelectFile={onSelectFile}
         onFeedNow={vi.fn()}
+        drag={{ style: undefined, isDragging: false, handlePointerDown: vi.fn() }}
       />
     )
 
