@@ -93,10 +93,9 @@ class SqlitePetRepository(PetRepository):
         if not pets:
             return
         rows = [pet_to_row(pet) for pet in pets]
-        with closing(self._connect()) as connection:
+        with closing(self._connect()) as connection, connection:
             # "with connection" is one transaction: all rows are saved or none.
-            with connection:
-                connection.executemany(UPSERT_SQL, rows)
+            connection.executemany(UPSERT_SQL, rows)
 
     def get(self, pet_id: str) -> Pet | None:
         with closing(self._connect()) as connection:
@@ -117,12 +116,11 @@ class SqlitePetRepository(PetRepository):
     # Extra operation, not part of the interface yet.
 
     def delete(self, pet_id: str) -> bool:
-        with closing(self._connect()) as connection:
-            with connection:
-                cursor = connection.execute(
-                    "DELETE FROM pets WHERE id = ?",
-                    (str(pet_id),),
-                )
+        with closing(self._connect()) as connection, connection:
+            cursor = connection.execute(
+                "DELETE FROM pets WHERE id = ?",
+                (str(pet_id),),
+            )
         return cursor.rowcount > 0
 
     # Internals

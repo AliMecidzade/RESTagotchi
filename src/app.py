@@ -3,6 +3,7 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request
 
+from Database.database import SqlitePetRepository, default_db_path
 from domain import (
     Clock,
     FoodError,
@@ -12,7 +13,6 @@ from domain import (
     PetNotFoundError,
     UnknownActionError,
 )
-from Database.database import SqlitePetRepository, default_db_path
 from repository import JsonPetRepository, PetRepository
 from service import PetService
 
@@ -127,6 +127,6 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
+    port = int(os.environ.get("PORT", "5000"))
     debug = os.environ.get("FLASK_DEBUG", "").lower() in ("1", "true")
     app.run(host="0.0.0.0", port=port, debug=debug)

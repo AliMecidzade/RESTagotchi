@@ -5,8 +5,7 @@ from __future__ import annotations
 import uuid
 from abc import ABC
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-
+from datetime import UTC, datetime, timedelta
 
 STAT_MIN = 0.0
 STAT_MAX = 100.0
@@ -340,7 +339,7 @@ ACTIONS: dict[str, Action] = {
 
 class Clock:
     def now(self) -> datetime:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
 
 
 class Pet:
