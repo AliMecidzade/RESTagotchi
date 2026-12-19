@@ -1,0 +1,2 @@
+[tool.ruff.lint.per-file-ignores]
+"src/Database/__init__.py" = ["N999"]

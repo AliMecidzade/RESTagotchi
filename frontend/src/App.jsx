@@ -1,0 +1,397 @@
+import { useEffect, useState } from 'react'
+import './App.css'
+import { createPet, getFoods, getPet, getPets, performAction } from './api/pets'
+import CreatePetScreen from './components/CreatePetScreen'
+import FatalErrorModal from './components/FatalErrorModal'
+import FeedModal from './components/FeedModal'
+import PetStage from './components/PetStage'
+import StatsWindow from './components/StatsWindow'
+import Taskbar from './components/Taskbar'
+import { useDraggable } from './hooks/useDraggable'
+import {
+  DEATH_MESSAGES,
+  FALLBACK_QUICK_FILES,
+  PET_REPLIES,
+  findFoodByFilename,
+  getPetLevel,
+  toDisplayStats,
+} from './utils/petHelpers'
+
+function App() {
+  const [pets, setPets] = useState([])
+  const [activePet, setActivePet] = useState(null)
+  const [foods, setFoods] = useState([])
+  const [showCreateScreen, setShowCreateScreen] = useState(true)
+  const [isExtractDialogOpen, setIsExtractDialogOpen] = useState(true)
+  const [newPetName, setNewPetName] = useState('Clippy')
+
+  const [isSleeping, setIsSleeping] = useState(false)
+  const [isFeedOpen, setIsFeedOpen] = useState(false)
+  const [selectedFile, setSelectedFile] = useState('report_2026.pdf')
+  const [cloudText, setCloudText] = useState('I am the one who knocks')
+  const [petBounceKey, setPetBounceKey] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [frontWindow, setFrontWindow] = useState('feed')
+
+  const extractDrag = useDraggable()
+  const statsDrag = useDraggable()
+  const feedDrag = useDraggable()
+  const fatalDrag = useDraggable()
+
+  function syncPetInList(updatedPet) {
+    setActivePet(updatedPet)
+    setPets((prev) => {
+      const exists = prev.some((item) => item.id === updatedPet.id)
+      return exists
+        ? prev.map((item) => (item.id === updatedPet.id ? updatedPet : item))
+        : [...prev, updatedPet]
+    })
+  }
+
+  function applyDeadState(deadPet) {
+    syncPetInList(deadPet)
+    setIsSleeping(false)
+    setIsFeedOpen(false)
+    setFrontWindow('fatal')
+  }
+
+  useEffect(() => {
+    let ignore = false
+
+    async function bootstrap() {
+      const [petsResult, foodsResult] = await Promise.allSettled([getPets(), getFoods()])
+      if (ignore) return
+
+      if (foodsResult.status === 'fulfilled' && Array.isArray(foodsResult.value)) {
+        setFoods(foodsResult.value)
+      }
+
+      if (
+        petsResult.status === 'fulfilled' &&
+        Array.isArray(petsResult.value) &&
+        petsResult.value.length > 0
+      ) {
+        const list = petsResult.value
+        setPets(list)
+        setActivePet(list[list.length - 1])
+        setShowCreateScreen(false)
+      }
+    }
+
+    bootstrap()
+    return () => {
+      ignore = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!activePet || !activePet.is_alive || showCreateScreen) {
+      return undefined
+    }
+
+    let ignore = false
+    const timerId = window.setInterval(async () => {
+      try {
+        const updated = await getPet(activePet.id)
+        if (!ignore && updated?.id) {
+          syncPetInList(updated)
+          if (!updated.is_alive) {
+            setIsSleeping(false)
+            setIsFeedOpen(false)
+            setFrontWindow('fatal')
+          }
+        }
+      } catch {
+        // Ignore transient poll errors
+      }
+    }, 15000)
+
+    return () => {
+      ignore = true
+      window.clearInterval(timerId)
+    }
+  }, [activePet, showCreateScreen])
+
+  async function handleCreatePet(event) {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+
+    try {
+      const data = await createPet(newPetName)
+      syncPetInList(data)
+      statsDrag.resetPosition()
+      fatalDrag.resetPosition()
+      setShowCreateScreen(false)
+      setIsExtractDialogOpen(false)
+      setIsSleeping(false)
+      setIsFeedOpen(false)
+      setCloudText('I am the one who knocks')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleRefreshPet() {
+    if (!activePet) return
+    setLoading(true)
+    setError('')
+
+    try {
+      const data = await getPet(activePet.id)
+      if (!data.is_alive) {
+        applyDeadState(data)
+      } else {
+        syncPetInList(data)
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleAction(actionName, filenameOverride) {
+    if (!activePet) return
+    setLoading(true)
+    setError('')
+
+    try {
+      const fileToFeed = filenameOverride ?? selectedFile
+      const data = await performAction(activePet.id, actionName, fileToFeed)
+
+      if (!data.is_alive) {
+        applyDeadState(data)
+        return
+      }
+
+      syncPetInList(data)
+
+      if (actionName === 'eat') {
+        setIsFeedOpen(false)
+        if (data.meal) {
+          const restored = data.meal.saturation_restored ?? data.meal.hunger_restored ?? 0
+          setCloudText(`Yum! Ate ${data.meal.file}\n(+${restored}% Food)`)
+        } else {
+          setCloudText('Nom nom! Tasty file.')
+        }
+      } else if (actionName === 'play') {
+        setPetBounceKey((k) => k + 1)
+        setCloudText('Woohoo! That mini-game was fun!\n(+25% Happiness)')
+      } else if (actionName === 'sleep') {
+        setIsFeedOpen(false)
+        setIsSleeping(true)
+      }
+    } catch (err) {
+      if (err.pet) {
+        applyDeadState(err.pet)
+      }
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function handleWakeUp() {
+    setIsSleeping(false)
+    setCloudText('Good morning! Ready for more files.')
+  }
+
+  function handlePetClippy() {
+    if (!activePet?.is_alive || isSleeping) return
+    setPetBounceKey((k) => k + 1)
+    setCloudText(PET_REPLIES[petBounceKey % PET_REPLIES.length])
+  }
+
+  function handleCloseExtractDialog() {
+    if (activePet) {
+      setShowCreateScreen(false)
+    } else {
+      setIsExtractDialogOpen(false)
+    }
+  }
+
+  const displayStats = toDisplayStats(activePet?.stats)
+  const level = getPetLevel(activePet)
+  const isDead = Boolean(activePet && !activePet.is_alive)
+  const isNight = !showCreateScreen && isSleeping && !isDead
+
+  const matchedFood = findFoodByFilename(selectedFile, foods)
+  const quickFoodOptions =
+    foods.length > 0
+      ? [
+          `notes.${foods.find((f) => f.kind === 'text')?.extensions[0] || 'txt'}`,
+          `photo.${foods.find((f) => f.kind === 'image')?.extensions[0] || 'png'}`,
+          `report_2026.${foods.find((f) => f.kind === 'pdf')?.extensions[0] || 'pdf'}`,
+          `essay.${foods.find((f) => f.kind === 'word')?.extensions[0] || 'docx'}`,
+          `backup.${foods.find((f) => f.kind === 'archive')?.extensions[0] || 'zip'}`,
+        ]
+      : FALLBACK_QUICK_FILES
+
+  let statusText = 'No pet yet!'
+  if (!showCreateScreen && activePet) {
+    if (isDead) {
+      statusText = `LVL ${level} • Dead`
+    } else if (isSleeping) {
+      statusText = `LVL ${level} • Sleep`
+    } else {
+      statusText = `LVL ${level} • Alive`
+    }
+  }
+
+  let displayedCloud = cloudText
+  if (isDead) {
+    displayedCloud = 'X_X  System halted...'
+  } else if (isSleeping) {
+    displayedCloud = 'Zzz... Clippy is sleeping\n(+50% Energy restored!)'
+  }
+
+  const deathText =
+    DEATH_MESSAGES[activePet?.cause_of_death] ||
+    'Your pet crashed fatally and moved to the Recycle Bin.\n\nTry again with a new pet!'
+
+  return (
+    <div className={`desktop ${isNight ? 'desktop--night' : ''}`}>
+      {error && (
+        <div className="inline-error-banner" role="alert">
+          <span>Error: {error}</span>
+          <button
+            type="button"
+            className="win-close-btn"
+            onClick={() => setError('')}
+            aria-label="Close error"
+          >
+            X
+          </button>
+        </div>
+      )}
+
+      {showCreateScreen || !activePet ? (
+        <CreatePetScreen
+          isExtractDialogOpen={isExtractDialogOpen}
+          newPetName={newPetName}
+          loading={loading}
+          drag={extractDrag}
+          onOpenDialog={() => {
+            extractDrag.resetPosition()
+            setError('')
+            setIsExtractDialogOpen(true)
+          }}
+          onCloseDialog={handleCloseExtractDialog}
+          onNameChange={setNewPetName}
+          onSubmit={handleCreatePet}
+        />
+      ) : (
+        <main className="desktop-stage">
+          <div className="main-layout">
+            <StatsWindow
+              pet={activePet}
+              displayStats={displayStats}
+              level={level}
+              isSleeping={isSleeping}
+              isFront={frontWindow === 'stats'}
+              drag={statsDrag}
+              onFocus={() => setFrontWindow('stats')}
+            />
+
+            <PetStage
+              pet={activePet}
+              isSleeping={isSleeping}
+              isDead={isDead}
+              isFeedOpen={isFeedOpen}
+              displayedCloud={displayedCloud}
+              petBounceKey={petBounceKey}
+              loading={loading}
+              onDropFile={(fileName) => {
+                setSelectedFile(fileName)
+                handleAction('eat', fileName)
+              }}
+              onOpenFeed={() => {
+                setError('')
+                feedDrag.resetPosition()
+                setFrontWindow('feed')
+                setIsFeedOpen(true)
+              }}
+              onSleep={() => handleAction('sleep')}
+              onWakeUp={handleWakeUp}
+              onPlay={() => handleAction('play')}
+              onPet={handlePetClippy}
+            />
+          </div>
+
+          {isFeedOpen && !isDead && (
+            <FeedModal
+              selectedFile={selectedFile}
+              matchedFood={matchedFood}
+              quickFoodOptions={quickFoodOptions}
+              loading={loading}
+              isFront={frontWindow === 'feed'}
+              drag={feedDrag}
+              onFocus={() => setFrontWindow('feed')}
+              onClose={() => setIsFeedOpen(false)}
+              onSelectFile={(fileName) => {
+                setSelectedFile(fileName)
+                setError('')
+              }}
+              onFeedNow={() => handleAction('eat')}
+            />
+          )}
+
+          {isDead && (
+            <FatalErrorModal
+              deathText={deathText}
+              isFront={frontWindow === 'fatal'}
+              drag={fatalDrag}
+              onFocus={() => setFrontWindow('fatal')}
+              onRestart={() => {
+                extractDrag.resetPosition()
+                statsDrag.resetPosition()
+                fatalDrag.resetPosition()
+                setShowCreateScreen(true)
+                setIsExtractDialogOpen(true)
+                setIsFeedOpen(false)
+                setIsSleeping(false)
+                setError('')
+              }}
+            />
+          )}
+        </main>
+      )}
+
+      <Taskbar
+        activePet={showCreateScreen ? null : activePet}
+        statusText={statusText}
+        pets={pets}
+        onNewPetMode={() => {
+          extractDrag.resetPosition()
+          setShowCreateScreen(true)
+          setIsExtractDialogOpen(true)
+          setIsFeedOpen(false)
+          setIsSleeping(false)
+          setError('')
+        }}
+        onRefreshPet={handleRefreshPet}
+        onSelectExistingPet={(chosen) => {
+          statsDrag.resetPosition()
+          feedDrag.resetPosition()
+          fatalDrag.resetPosition()
+          setActivePet(chosen)
+          setShowCreateScreen(false)
+          setIsExtractDialogOpen(false)
+          setIsSleeping(false)
+          setIsFeedOpen(false)
+          setCloudText(chosen.is_alive ? 'I am the one who knocks' : 'X_X  System halted...')
+          if (!chosen.is_alive) {
+            setFrontWindow('fatal')
+          }
+          setError('')
+        }}
+      />
+    </div>
+  )
+}
+
+export default App

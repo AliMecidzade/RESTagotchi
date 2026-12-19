@@ -1,0 +1,145 @@
+.stats-window {
+  position: relative;
+  z-index: 10;
+  width: 380px;
+  max-width: 100%;
+  min-height: 460px;
+  align-self: start;
+}
+
+.stats-window.win-window--front {
+  z-index: 27;
+}
+
+.stats-window__body {
+  padding: 18px 22px 20px;
+}
+
+.stats-window__name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.stats-window__age {
+  margin: 6px 0 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.stat-row {
+  margin-bottom: 18px;
+}
+
+.stat-row__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+.stat-row__label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.stat-row__boost {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--status-boost);
+}
+
+.stat-track {
+  width: 100%;
+  height: 20px;
+  padding: 2px;
+  background: var(--surface-window);
+  box-shadow: -2px -2px 0px #dfdfdf inset, 2px 2px 0px #808080 inset;
+}
+
+.stat-fill {
+  height: 16px;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.stats-tip-box {
+  width: 100%;
+  min-height: 88px;
+  margin-top: 24px;
+  padding: 12px 10px;
+  background: var(--surface-tip);
+  border: 2px solid #000000;
+  font-size: 16px;
+  line-height: 1.25;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 1100px) {
+  .stats-window {
+    width: 330px;
+    min-height: 410px;
+  }
+
+  .stats-window__body {
+    padding: 16px 18px 18px;
+  }
+
+  .stats-window__name,
+  .stat-row__label,
+  .stats-tip-box {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 860px) {
+  .stats-window,
+  .stats-window.win-window--front {
+    width: 100%;
+    min-height: auto;
+    z-index: 5;
+  }
+
+  .stats-window__body {
+    padding: 10px 12px;
+  }
+
+  .stats-window__name {
+    font-size: 14px;
+  }
+
+  .stats-window__age {
+    margin: 2px 0 8px;
+    font-size: 12px;
+  }
+
+  .stat-row {
+    margin-bottom: 8px;
+  }
+
+  .stat-row__header {
+    margin-bottom: 2px;
+  }
+
+  .stat-row__label {
+    font-size: 13px;
+  }
+
+  .stat-track {
+    height: 15px;
+    padding: 2px;
+  }
+
+  .stat-fill {
+    height: 11px;
+  }
+
+  .stats-tip-box {
+    min-height: 40px;
+    margin-top: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+}

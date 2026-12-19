@@ -1,0 +1,72 @@
+.desktop {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--desktop-day);
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: background-color 0.25s ease;
+}
+
+.desktop--night {
+  background: var(--desktop-night);
+}
+
+.desktop-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  flex: 1 0 auto;
+  padding: 24px 24px 68px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.desktop-stage--create {
+  min-height: calc(100vh - 38px);
+  padding-bottom: 38px;
+  justify-content: center;
+  align-items: center;
+}
+
+.main-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  align-items: center;
+  flex: 1;
+}
+
+@media (max-width: 1100px) {
+  .desktop-stage {
+    padding: 18px 18px 60px;
+    gap: 16px;
+  }
+
+  .main-layout {
+    grid-template-columns: 330px 1fr;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 860px) {
+  .desktop-stage {
+    padding: 8px 10px 42px;
+    gap: 8px;
+  }
+
+  .desktop-stage--create {
+    justify-content: flex-start;
+    padding-top: 16px;
+  }
+
+  .main-layout {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
