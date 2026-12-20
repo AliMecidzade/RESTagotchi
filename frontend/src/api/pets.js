@@ -107,8 +107,16 @@ async function requestJson(url, options, fallbackError) {
   return data
 }
 
+// Anchor the server's remaining time to the local clock, including cached pets.
+function withWakeTime(pet) {
+  if (!pet?.is_sleeping) return pet
+  return { ...pet, wakeAt: Date.now() + pet.sleep_remaining_seconds * 1000 }
+}
+
 export function getPets() {
-  return requestJson('/api/pets', undefined, 'Failed to load pets')
+  return requestJson('/api/pets', undefined, 'Failed to load pets').then(
+    (pets) => Array.isArray(pets) ? pets.map(withWakeTime) : pets
+  )
 }
 
 export function getFoods() {
@@ -128,7 +136,7 @@ export function createPet(name) {
 }
 
 export function getPet(petId) {
-  return requestJson(`/api/pets/${petId}`, undefined, 'Failed to refresh stats')
+  return requestJson(`/api/pets/${petId}`, undefined, 'Failed to refresh stats').then(withWakeTime)
 }
 
 export function deletePet(petId) {
@@ -152,5 +160,5 @@ export function performAction(petId, actionName, payload) {
     `/api/pets/${petId}/actions/${actionName}`,
     options,
     'Action failed'
-  )
+  ).then(withWakeTime)
 }

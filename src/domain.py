@@ -15,6 +15,9 @@ DEFAULT_OWNER_ID = "public"
 MIN_OWNER_ID_LENGTH = 8
 MAX_OWNER_ID_LENGTH = 64
 MAX_PETS_PER_OWNER = 20
+SATURATION_DEPLETION_MINUTES = 120
+SLEEP_SATURATION_COST = 12
+DEFAULT_SLEEP_SECONDS = 3600
 
 # Saturation kills at 0, and that death is still hunger.
 # Energy kills at 0, and that death is still fatigue.
@@ -111,12 +114,14 @@ def death_cause(stats: PetStats) -> str | None:
 class TimeDecay:
     """How stats drift on their own while the pet is left alone.
 
-    Each real minute: happiness -1, saturation -2, energy -1.
+    Full saturation lasts two hours of awake time.
     Time keeps passing while the server is off; the clock starts at updated_at.
     Drift stops at the moment a stat becomes fatal.
     """
 
-    per_minute = Effect(happiness=-1.0, saturation=-2.0, energy=-1.0)
+    per_minute = Effect(
+        happiness=-1.0, saturation=-STAT_MAX / SATURATION_DEPLETION_MINUTES, energy=-1.0
+    )
 
     def apply(self, stats: PetStats, elapsed_seconds: float) -> None:
         if elapsed_seconds <= 0:
@@ -249,7 +254,7 @@ def resolve_food(filename: str) -> Food:
 
 
 class Action(ABC):
-    """An instant action performed on a pet."""
+    """An action performed on a pet."""
 
     name: str
     label: str
@@ -351,7 +356,17 @@ class SleepAction(Action):
 
     name = "sleep"
     label = "Sleep"
-    effect = Effect(happiness=0, saturation=-12, energy=35)
+    effect = Effect()
+
+
+class WakeAction(Action):
+    name = "wake"
+    label = "Wake up"
+    effect = Effect()
+
+
+class SleepStateError(RuntimeError):
+    pass
 
 
 class PetAction(Action):
@@ -366,6 +381,7 @@ ACTIONS: dict[str, Action] = {
     EatAction.name: EatAction(),
     PlayAction.name: PlayAction(),
     SleepAction.name: SleepAction(),
+    WakeAction.name: WakeAction(),
     PetAction.name: PetAction(),
 }
 
@@ -373,6 +389,14 @@ ACTIONS: dict[str, Action] = {
 class Clock:
     def now(self) -> datetime:
         return datetime.now(UTC)
+
+
+@dataclass(frozen=True)
+class SleepSession:
+    started_at: datetime
+    ends_at: datetime
+    initial_energy: float
+    initial_saturation: float
 
 
 class Pet:
@@ -387,8 +411,10 @@ class Pet:
         is_alive: bool = True,
         cause_of_death: str | None = None,
         died_at: datetime | None = None,
+        sleep: SleepSession | None = None,
         owner_id: str = DEFAULT_OWNER_ID,
     ) -> None:
+        self.sleep = sleep
         self.id = pet_id
         self.name = name
         self.stats = stats
@@ -411,12 +437,39 @@ class Pet:
             owner_id=owner_id,
         )
 
+    def _tick_sleep(self, now: datetime) -> None:
+        sleep = self.sleep
+        duration = sleep.ends_at - sleep.started_at
+        # Stop at starvation even when the next request arrives hours later.
+        hunger_fraction = sleep.initial_saturation / SLEEP_SATURATION_COST
+        starves = (
+            hunger_fraction <= 1
+            and now >= sleep.started_at + duration * hunger_fraction
+        )
+        end = min(now, sleep.ends_at)
+        progress = hunger_fraction if starves else (end - sleep.started_at) / duration
+        self.stats.energy = (
+            sleep.initial_energy + (STAT_MAX - sleep.initial_energy) * progress
+        )
+        self.stats.saturation = (
+            sleep.initial_saturation - SLEEP_SATURATION_COST * progress
+        )
+        self.updated_at = end
+        if starves:
+            self.die(CAUSE_HUNGER, sleep.started_at + duration * hunger_fraction)
+        elif end == sleep.ends_at:
+            self.sleep = None
+
     def tick(self, now: datetime) -> None:
         if not self.is_alive:
             return
-        elapsed = (now - self.updated_at).total_seconds()
-        if elapsed < 0:
+        if now < self.updated_at:
             return
+        if self.sleep:
+            self._tick_sleep(now)
+            if self.sleep or not self.is_alive:
+                return
+        elapsed = (now - self.updated_at).total_seconds()
         until_death = self.decay.time_until_death(self.stats)
         if until_death is not None:
             seconds, cause = until_death
@@ -432,11 +485,25 @@ class Pet:
         if cause is not None:
             self.die(cause, now)
 
-    def perform(self, action: Action, now: datetime) -> None:
+    def perform(
+        self, action: Action, now: datetime, sleep_seconds: int = DEFAULT_SLEEP_SECONDS
+    ) -> None:
         self.tick(now)
         if not self.is_alive:
             raise PetDeadError(self)
-        action.apply(self.stats)
+        if isinstance(action, WakeAction):
+            self.sleep = None  # Safe even if automatic wake just occurred.
+        elif self.sleep:
+            raise SleepStateError("Wake your pet first")
+        elif isinstance(action, SleepAction):
+            self.sleep = SleepSession(
+                now,
+                now + timedelta(seconds=sleep_seconds),
+                self.stats.energy,
+                self.stats.saturation,
+            )
+        else:
+            action.apply(self.stats)
         self.updated_at = now
         cause = death_cause(self.stats)
         if cause is not None:
@@ -451,6 +518,7 @@ class Pet:
             self.stats.energy = STAT_MIN
         elif cause == CAUSE_BOREDOM:
             self.stats.happiness = STAT_MIN
+        self.sleep = None
         self.is_alive = False
         self.cause_of_death = cause
         self.died_at = when
@@ -459,6 +527,14 @@ class Pet:
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "sleep_started_at": self.sleep.started_at.isoformat()
+            if self.sleep
+            else None,
+            "sleep_ends_at": self.sleep.ends_at.isoformat() if self.sleep else None,
+            "sleep_initial_energy": self.sleep.initial_energy if self.sleep else None,
+            "sleep_initial_saturation": self.sleep.initial_saturation
+            if self.sleep
+            else None,
             "owner_id": self.owner_id,
             "name": self.name,
             "stats": self.stats.to_dict(),
@@ -472,7 +548,16 @@ class Pet:
     @classmethod
     def from_dict(cls, data: dict) -> Pet:
         died_at = data.get("died_at")
+        sleep = None
+        if data.get("sleep_started_at"):
+            sleep = SleepSession(
+                datetime.fromisoformat(data["sleep_started_at"]),
+                datetime.fromisoformat(data["sleep_ends_at"]),
+                data["sleep_initial_energy"],
+                data["sleep_initial_saturation"],
+            )
         return cls(
+            sleep=sleep,
             pet_id=str(data["id"]),
             name=str(data["name"]),
             stats=PetStats.from_dict(data["stats"]),

@@ -236,7 +236,7 @@ def test_api_on_sqlite_survives_a_restart(tmp_path, clock):
     assert fed.status_code == 200
     assert fed.get_json()["stats"]["saturation"] == 80
 
-    clock.advance(minutes=50)
+    clock.advance(minutes=100)
 
     # start a new app on the same db file to simulate a server restart
     restarted = create_app(
@@ -246,8 +246,8 @@ def test_api_on_sqlite_survives_a_restart(tmp_path, clock):
     ).test_client()
     body = restarted.get(f"/api/pets/{pet['id']}").get_json()
     assert body["is_alive"] is False
-    assert body["cause_of_death"] == "hunger"
-    assert body["stats"]["saturation"] == 0
+    assert body["cause_of_death"] == "fatigue"
+    assert body["stats"]["energy"] == 0
 
     listed = restarted.get("/api/pets").get_json()
     assert [p["id"] for p in listed] == [pet["id"]]
