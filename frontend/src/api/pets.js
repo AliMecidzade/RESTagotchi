@@ -1,12 +1,12 @@
 const CLIENT_KEY_STORAGE = 'restagotchi_client_key'
 const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const KEY_PATTERN = /^[A-Za-z0-9_-]{4,64}$/
+const KEY_PATTERN = /^[A-Za-z0-9_-]{8,64}$/
 
 function generateClientKey() {
-  const bytes = new Uint8Array(8)
+  const bytes = new Uint8Array(12)
   globalThis.crypto.getRandomValues(bytes)
   const chars = Array.from(bytes, (b) => KEY_ALPHABET[b % KEY_ALPHABET.length])
-  return `CLIP-${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}`
+  return `CLIP-${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}-${chars.slice(8, 12).join('')}`
 }
 
 function normalizeClientKey(rawKey) {
@@ -16,12 +16,16 @@ function normalizeClientKey(rawKey) {
 }
 
 function readUrlKey() {
-  const params = new URLSearchParams(window.location.search)
+  const rawHash = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash
+  if (!rawHash) return null
+  const params = new URLSearchParams(rawHash)
   const candidate = normalizeClientKey(params.get('key'))
   if (!candidate) return null
   params.delete('key')
-  const query = params.toString()
-  const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  const nextHash = params.toString()
+  const cleanUrl = `${window.location.pathname}${window.location.search}${nextHash ? `#${nextHash}` : ''}`
   window.history.replaceState({}, '', cleanUrl)
   return candidate
 }
@@ -57,7 +61,7 @@ export function resetClientKey() {
 }
 
 export function getSyncLink() {
-  return `${window.location.origin}/?key=${encodeURIComponent(getClientKey())}`
+  return `${window.location.origin}/#key=${encodeURIComponent(getClientKey())}`
 }
 
 async function parseJsonSafe(response) {

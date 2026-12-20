@@ -31,6 +31,10 @@ class PetRepository(ABC):
     def delete(self, pet_id: str) -> bool:
         raise NotImplementedError
 
+    @abstractmethod
+    def ping(self) -> None:
+        raise NotImplementedError
+
 
 class JsonPetRepository(PetRepository):
     def __init__(self, path: Path) -> None:
@@ -69,6 +73,11 @@ class JsonPetRepository(PetRepository):
             del stored[pet_id]
             self._write(stored)
         return True
+
+    def ping(self) -> None:
+        if self.path.exists():
+            with self.path.open("rb"):
+                pass
 
     def _read(self) -> dict[str, Pet]:
         if not self.path.exists():

@@ -77,7 +77,7 @@ function SyncKeyModal({ clientKey, syncLink, loading, onClose, onApplyKey, onRes
               className="win-input sync-window__input"
               value={inputKey}
               onChange={(e) => setInputKey(e.target.value)}
-              placeholder="CLIP-XXXX-XXXX"
+              placeholder="CLIP-XXXX-XXXX-XXXX"
               aria-label="Enter sync key"
               disabled={loading}
             />

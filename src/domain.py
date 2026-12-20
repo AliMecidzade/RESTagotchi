@@ -10,8 +10,11 @@ from datetime import UTC, datetime, timedelta
 STAT_MIN = 0.0
 STAT_MAX = 100.0
 MAX_NAME_LENGTH = 30
+MAX_FILENAME_LENGTH = 128
 DEFAULT_OWNER_ID = "public"
+MIN_OWNER_ID_LENGTH = 8
 MAX_OWNER_ID_LENGTH = 64
+MAX_PETS_PER_OWNER = 20
 
 # Saturation kills at 0, and that death is still hunger.
 # Energy kills at 0, and that death is still fatigue.
@@ -311,6 +314,8 @@ class EatAction(Action):
 def eat_file(filename: str | None) -> EatAction:
     if filename is None or (isinstance(filename, str) and not filename.strip()):
         raise FoodError("Choose a file to feed Clippy")
+    if isinstance(filename, str) and len(filename.strip()) > MAX_FILENAME_LENGTH:
+        raise FoodError("File name is too long")
     food = resolve_food(filename)
     display_name = filename.strip() if isinstance(filename, str) else filename
     return EatAction(food, display_name)
@@ -488,6 +493,8 @@ def normalize_owner_id(owner_id: str | None) -> str:
     clean = owner_id.strip()
     if not clean:
         return DEFAULT_OWNER_ID
+    if clean != DEFAULT_OWNER_ID and len(clean) < MIN_OWNER_ID_LENGTH:
+        raise InvalidOwnerIdError("Client ID must be at least 8 characters")
     if len(clean) > MAX_OWNER_ID_LENGTH or not all(
         ch.isascii() and (ch.isalnum() or ch in "-_") for ch in clean
     ):
@@ -518,6 +525,10 @@ class InvalidPetNameError(ValueError):
 
 
 class InvalidOwnerIdError(ValueError):
+    pass
+
+
+class PetLimitReachedError(RuntimeError):
     pass
 
 

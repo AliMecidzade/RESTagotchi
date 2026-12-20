@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from app import create_app, default_data_path, default_frontend_dir
-from domain import Pet, PetStats
+from domain import MAX_PETS_PER_OWNER, Pet, PetStats
 from repository import JsonPetRepository
 
 
@@ -19,18 +19,10 @@ def test_api_index_route(client):
     assert response.get_json()["status"] == "alive"
 
 
-def test_health_route(client, create_pet):
-    initial = client.get("/api/health")
-    assert initial.status_code == 200
-    assert initial.get_json() == {
-        "status": "ok",
-        "storage": "JsonPetRepository",
-        "pets_count": 0,
-    }
-
-    create_pet("Clippy")
-    after = client.get("/api/health").get_json()
-    assert after["pets_count"] == 1
+def test_health_route(client):
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok"}
 
 
 def test_default_data_path_fallback(monkeypatch):
@@ -85,6 +77,60 @@ def test_create_pet_rejects_non_json_body(client):
     response = client.post("/api/pets", data="not a json", content_type="text/plain")
     assert response.status_code == 400
     assert "error" in response.get_json()
+
+
+def test_rejects_oversized_payload_with_413(client):
+    response = client.post("/api/pets", json={"name": "a" * (16 * 1024)})
+    assert response.status_code == 413
+    assert response.get_json() == {"error": "Payload too large"}
+
+
+def test_security_headers_are_set(client):
+    response = client.get("/api/health")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert "Permissions-Policy" in response.headers
+    assert "Content-Security-Policy" in response.headers
+
+
+def test_pet_response_does_not_leak_owner_id(create_pet):
+    pet = create_pet("Clippy")
+    assert "owner_id" not in pet
+
+
+def test_rejects_oversized_filename(client, create_pet):
+    pet = create_pet("Clippy")
+    response = client.post(
+        f"/api/pets/{pet['id']}/actions/eat",
+        json={"file": "a" * 130 + ".txt"},
+    )
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "File name is too long"
+
+
+def test_pet_limit_per_owner_returns_429(client):
+    for index in range(MAX_PETS_PER_OWNER):
+        created = client.post("/api/pets", json={"name": f"Pet {index}"})
+        assert created.status_code == 201
+    overflow = client.post("/api/pets", json={"name": "OneTooMany"})
+    assert overflow.status_code == 429
+    assert "Maximum" in overflow.get_json()["error"]
+
+
+def test_rate_limit_returns_429(tmp_path, clock):
+    limited = create_app(
+        JsonPetRepository(tmp_path / "pets.json"),
+        clock=clock,
+        frontend_dir=tmp_path / "no-frontend",
+        rate_limit=2,
+    ).test_client()
+    assert limited.get("/api/actions").status_code == 200
+    assert limited.get("/api/actions").status_code == 200
+    blocked = limited.get("/api/actions")
+    assert blocked.status_code == 429
+    assert blocked.get_json() == {"error": "Too many requests"}
+    assert limited.get("/api/health").status_code == 200
 
 
 def test_list_and_get_pets(client):
