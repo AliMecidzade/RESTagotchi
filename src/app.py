@@ -11,6 +11,7 @@ from domain import (
     Pet,
     PetDeadError,
     PetNotFoundError,
+    PlayResultError,
     UnknownActionError,
 )
 from repository import JsonPetRepository, PetRepository
@@ -119,11 +120,13 @@ def create_app(
     def perform_action(pet_id, action_name):
         body = request.get_json(silent=True)
         filename = body.get("file") if isinstance(body, dict) else None
+        result = body.get("result") if isinstance(body, dict) else None
         try:
             pet, meal = service.perform_action(
                 pet_id,
                 action_name.strip().lower(),
                 filename=filename,
+                result=result,
             )
         except PetNotFoundError:
             return jsonify({"error": "Pet not found"}), 404
@@ -137,7 +140,7 @@ def create_app(
             ), 409
         except UnknownActionError:
             return jsonify({"error": "Unknown action"}), 400
-        except FoodError as exc:
+        except (FoodError, PlayResultError) as exc:
             return jsonify({"error": str(exc)}), 400
         payload = pet_resource(pet)
         if meal is not None:

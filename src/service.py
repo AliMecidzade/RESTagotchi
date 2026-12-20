@@ -10,8 +10,10 @@ from domain import (
     Pet,
     PetDeadError,
     PetNotFoundError,
+    PlayAction,
     eat_file,
     get_action,
+    play_action,
 )
 from repository import PetRepository
 
@@ -45,6 +47,7 @@ class PetService:
         pet_id: str,
         action_name: str,
         filename: str | None = None,
+        result: str | None = None,
     ) -> tuple[Pet, dict | None]:
         pet = self._require(pet_id)
         if not pet.is_alive:
@@ -53,6 +56,8 @@ class PetService:
         if action_name == EatAction.name:
             action = eat_file(filename)
             meal = action.meal_dict()
+        elif action_name == PlayAction.name:
+            action = play_action(result)
         else:
             action = get_action(action_name)
         try:

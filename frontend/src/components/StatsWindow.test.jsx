@@ -24,7 +24,7 @@ describe('StatsWindow', () => {
     expect(screen.getByText('Food (70%)')).toBeInTheDocument()
     expect(screen.getByText('Energy (80%)')).toBeInTheDocument()
     expect(screen.getByText('Happiness (90%)')).toBeInTheDocument()
-    expect(screen.queryByText('+50% Energy ⚡')).not.toBeInTheDocument()
+    expect(screen.queryByText('+35% Energy ⚡')).not.toBeInTheDocument()
   })
 
   it('shows sleep boost badge when alive and sleeping', () => {
@@ -38,6 +38,6 @@ describe('StatsWindow', () => {
       />
     )
 
-    expect(screen.getByText('+50% Energy ⚡')).toBeInTheDocument()
+    expect(screen.getByText('+35% Energy ⚡')).toBeInTheDocument()
   })
 })

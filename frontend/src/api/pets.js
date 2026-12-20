@@ -65,11 +65,14 @@ export function deletePet(petId) {
   )
 }
 
-export function performAction(petId, actionName, fileName) {
+export function performAction(petId, actionName, payload) {
   const options = { method: 'POST' }
   if (actionName === 'eat') {
     options.headers = { 'Content-Type': 'application/json' }
-    options.body = JSON.stringify({ file: fileName })
+    options.body = JSON.stringify({ file: payload })
+  } else if (actionName === 'play' && payload) {
+    options.headers = { 'Content-Type': 'application/json' }
+    options.body = JSON.stringify({ result: payload })
   }
   return requestJson(
     `/api/pets/${petId}/actions/${actionName}`,

@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from app import create_app, default_data_path, default_frontend_dir
+from domain import Pet, PetStats
 from repository import JsonPetRepository
 
 
@@ -119,7 +120,29 @@ def test_pet_action_increases_happiness(client, create_pet):
     pet = create_pet("Clippy")
     response = client.post(f"/api/pets/{pet['id']}/actions/pet")
     assert response.status_code == 200
-    assert response.get_json()["stats"]["happiness"] == 85.0
+    stats = response.get_json()["stats"]
+    assert stats["happiness"] == 83.0
+    assert stats["energy"] == 79.0
+
+
+def test_play_action_supports_win_lose_and_rejects_invalid_result(make_client, clock):
+    now = clock.now()
+    winner = Pet("win", "Winner", PetStats(happiness=50, saturation=80, energy=80), now, now)
+    loser = Pet("lose", "Loser", PetStats(happiness=50, saturation=80, energy=80), now, now)
+    client = make_client(pets=[winner, loser])
+
+    won = client.post("/api/pets/win/actions/play", json={"result": "win"})
+    assert won.status_code == 200
+    assert won.get_json()["stats"] == {"happiness": 80.0, "saturation": 70.0, "energy": 68.0}
+
+    lost = client.post("/api/pets/lose/actions/play", json={"result": "lose"})
+    assert lost.status_code == 200
+    assert lost.get_json()["stats"] == {"happiness": 62.0, "saturation": 70.0, "energy": 68.0}
+
+    for bad_result in ("draw", 123):
+        bad = client.post("/api/pets/win/actions/play", json={"result": bad_result})
+        assert bad.status_code == 400
+        assert "error" in bad.get_json()
 
 
 def test_action_is_case_insensitive(client):

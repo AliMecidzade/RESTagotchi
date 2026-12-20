@@ -35,24 +35,26 @@ def test_neglect_kills_by_hunger_and_then_time_stops(client, clock, create_pet):
     assert body["pet"]["stats"] == dead["stats"]
 
 
-def test_play_can_kill_from_exhaustion(client, create_pet):
-    pet = create_pet()
+def test_play_can_kill_from_exhaustion(make_client, clock):
+    now = clock.now()
+    pet = Pet("gamer", "Gamer", PetStats(happiness=50, saturation=100, energy=40), now, now)
+    client = make_client(pets=[pet])
 
     for _ in range(3):
-        response = client.post(f"/api/pets/{pet['id']}/actions/play")
+        response = client.post("/api/pets/gamer/actions/play")
         assert response.status_code == 200
         assert response.get_json()["is_alive"] is True
 
-    killing = client.post(f"/api/pets/{pet['id']}/actions/play")
+    killing = client.post("/api/pets/gamer/actions/play")
     assert killing.status_code == 200
     body = killing.get_json()
     assert body["is_alive"] is False
     assert body["cause_of_death"] == "fatigue"
     assert body["stats"]["energy"] == 0
-    assert body["stats"]["saturation"] == 10
+    assert body["stats"]["saturation"] == 60
 
-    assert client.post(f"/api/pets/{pet['id']}/actions/sleep").status_code == 409
-    assert client.post(f"/api/pets/{pet['id']}/actions/unknown").status_code == 409
+    assert client.post("/api/pets/gamer/actions/sleep").status_code == 409
+    assert client.post("/api/pets/gamer/actions/unknown").status_code == 409
 
 
 def test_sleeping_while_starving_kills(make_client, clock):
@@ -66,7 +68,7 @@ def test_sleeping_while_starving_kills(make_client, clock):
     assert body["is_alive"] is False
     assert body["cause_of_death"] == "hunger"
     assert body["stats"]["saturation"] == 0
-    assert body["stats"]["energy"] == 100
+    assert body["stats"]["energy"] == 95
 
 
 def test_a_miserable_meal_kills_from_boredom(make_client, clock):

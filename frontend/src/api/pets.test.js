@@ -60,6 +60,14 @@ describe('pets API client', () => {
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc/actions/play', {
       method: 'POST',
     })
+
+    mockFetch({ text: JSON.stringify({ id: 'abc' }) })
+    await performAction('abc', 'play', 'win')
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc/actions/play', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ result: 'win' }),
+    })
   })
 
   it('handles empty body and non-JSON responses', async () => {
