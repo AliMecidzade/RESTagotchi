@@ -57,11 +57,22 @@ export function getPet(petId) {
   return requestJson(`/api/pets/${petId}`, undefined, 'Failed to refresh stats')
 }
 
-export function performAction(petId, actionName, fileName) {
+export function deletePet(petId) {
+  return requestJson(
+    `/api/pets/${petId}`,
+    { method: 'DELETE' },
+    'Failed to delete pet'
+  )
+}
+
+export function performAction(petId, actionName, payload) {
   const options = { method: 'POST' }
   if (actionName === 'eat') {
     options.headers = { 'Content-Type': 'application/json' }
-    options.body = JSON.stringify({ file: fileName })
+    options.body = JSON.stringify({ file: payload })
+  } else if (actionName === 'play' && payload) {
+    options.headers = { 'Content-Type': 'application/json' }
+    options.body = JSON.stringify({ result: payload })
   }
   return requestJson(
     `/api/pets/${petId}/actions/${actionName}`,

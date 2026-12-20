@@ -195,20 +195,20 @@ class Food:
 
 # Light files barely help. Office documents are a real meal. An archive is a feast.
 FOOD_CATALOG: tuple[Food, ...] = (
-    Food("image", "Image", ("png", "jpg", "jpeg", "gif", "webp"), 8, happiness=18, energy=-1),
-    Food("text", "Text file", ("txt",), 10, happiness=3, energy=-1),
-    Food("markdown", "Markdown note", ("md",), 14, happiness=5, energy=-1),
+    Food("image", "Image", ("png", "jpg", "jpeg", "gif", "webp"), 8, happiness=6, energy=-1),
+    Food("text", "Text file", ("txt",), 10, happiness=2, energy=-1),
+    Food("markdown", "Markdown note", ("md",), 14, happiness=3, energy=-1),
     Food("program", "Program", ("exe",), 15, happiness=-12, energy=-16),
-    Food("json", "JSON file", ("json",), 18, happiness=4, energy=-2),
+    Food("json", "JSON file", ("json",), 18, happiness=3, energy=-2),
     Food("csv", "CSV table", ("csv",), 20, happiness=3, energy=-2),
-    Food("html", "Web page", ("html", "htm"), 22, happiness=7, energy=-2),
-    Food("javascript", "JavaScript file", ("js",), 24, happiness=8, energy=-3),
-    Food("python", "Python script", ("py",), 26, happiness=9, energy=-3),
-    Food("presentation", "PowerPoint deck", ("ppt", "pptx"), 34, happiness=16, energy=-5),
-    Food("word", "Word document", ("doc", "docx"), 40, happiness=12, energy=-4),
-    Food("pdf", "PDF", ("pdf",), 44, happiness=6, energy=-8),
-    Food("spreadsheet", "Excel workbook", ("xls", "xlsx"), 50, happiness=8, energy=-6),
-    Food("archive", "Archive", ("zip", "rar", "7z"), 62, happiness=4, energy=-14),
+    Food("html", "Web page", ("html", "htm"), 22, happiness=4, energy=-2),
+    Food("javascript", "JavaScript file", ("js",), 24, happiness=4, energy=-3),
+    Food("python", "Python script", ("py",), 26, happiness=5, energy=-3),
+    Food("presentation", "PowerPoint deck", ("ppt", "pptx"), 34, happiness=7, energy=-5),
+    Food("word", "Word document", ("doc", "docx"), 40, happiness=6, energy=-6),
+    Food("pdf", "PDF", ("pdf",), 44, happiness=5, energy=-7),
+    Food("spreadsheet", "Excel workbook", ("xls", "xlsx"), 50, happiness=5, energy=-9),
+    Food("archive", "Archive", ("zip", "rar", "7z"), 62, happiness=3, energy=-12),
 )
 
 FOOD_BY_EXTENSION: dict[str, Food] = {
@@ -319,7 +319,24 @@ class PlayAction(Action):
 
     name = "play"
     label = "Have fun"
-    effect = Effect(happiness=25, saturation=-15, energy=-20)
+    effect = Effect(happiness=25, saturation=-10, energy=-12)
+
+    def __init__(self, result: str | None = None) -> None:
+        if result == "win":
+            self.effect = Effect(happiness=30, saturation=-10, energy=-12)
+        elif result == "lose":
+            self.effect = Effect(happiness=12, saturation=-10, energy=-12)
+
+
+def play_action(result: str | None = None) -> PlayAction:
+    if result is None:
+        return PlayAction()
+    if not isinstance(result, str):
+        raise PlayResultError("Game result must be 'win' or 'lose'")
+    token = result.strip().lower()
+    if token in ("win", "lose"):
+        return PlayAction(token)
+    raise PlayResultError("Game result must be 'win' or 'lose'")
 
 
 class SleepAction(Action):
@@ -327,13 +344,22 @@ class SleepAction(Action):
 
     name = "sleep"
     label = "Sleep"
-    effect = Effect(happiness=5, saturation=-10, energy=50)
+    effect = Effect(happiness=0, saturation=-12, energy=35)
+
+
+class PetAction(Action):
+    """Pet Clippy: a gentle interaction that boosts happiness."""
+
+    name = "pet"
+    label = "Pet"
+    effect = Effect(happiness=3, saturation=0, energy=-1)
 
 
 ACTIONS: dict[str, Action] = {
     EatAction.name: EatAction(),
     PlayAction.name: PlayAction(),
     SleepAction.name: SleepAction(),
+    PetAction.name: PetAction(),
 }
 
 
@@ -471,6 +497,10 @@ class InvalidPetNameError(ValueError):
 
 class FoodError(ValueError):
     """The file cannot be fed to Clippy."""
+
+
+class PlayResultError(ValueError):
+    """The game result is invalid."""
 
 
 class PetNotFoundError(LookupError):

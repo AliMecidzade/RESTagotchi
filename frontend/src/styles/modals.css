@@ -195,6 +195,222 @@
   height: 48px;
 }
 
+.games-window {
+  width: 460px;
+  max-width: calc(100vw - 24px);
+  z-index: 20;
+}
+
+.games-window__body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.games-window__prompt {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.games-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #dfdfdf inset;
+}
+
+.games-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface-cloud);
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
+}
+
+.games-item__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.games-item__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--header-active);
+}
+
+.games-item__desc {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.games-item__btn {
+  flex: 0 0 auto;
+  min-width: 88px;
+  height: 40px;
+  font-size: 15px;
+}
+
+.games-window__tip {
+  padding: 8px 10px;
+  background: var(--surface-tip);
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #ffffff inset;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.games-window__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.games-window__close {
+  width: 140px;
+  height: 42px;
+}
+
+.pong-window {
+  width: 536px;
+  max-width: calc(100vw - 24px);
+  z-index: 20;
+}
+
+.pong-window__body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pong-scoreboard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #ffffff inset,
+    -2px -2px 0px #808080 inset;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  font-weight: 700;
+  position: relative;
+}
+
+.pong-scoreboard__box {
+  padding: 3px 10px;
+  background: var(--surface-tip);
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #ffffff inset;
+}
+
+.pong-scoreboard__side--player {
+  color: var(--header-active);
+}
+
+.pong-scoreboard__side--bot {
+  color: #5c3a00;
+}
+
+.pong-scoreboard__mid {
+  color: #000000;
+}
+
+.pong-scoreboard__goal {
+  position: absolute;
+  right: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pong-arena {
+  position: relative;
+  width: 100%;
+  padding: 4px;
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #ffffff inset;
+  background: var(--desktop-day);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.pong-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: none;
+  cursor: ns-resize;
+  image-rendering: pixelated;
+}
+
+.pong-overlay {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 128, 128, 0.55);
+  line-height: 1.35;
+}
+
+.pong-overlay__card {
+  width: 100%;
+  max-width: 340px;
+  padding: 14px 18px;
+  background: var(--surface-cloud);
+  color: #000000;
+  border: 2px solid #000000;
+  box-shadow: 4px 4px 0px #000000;
+  text-align: center;
+}
+
+.pong-overlay__title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--header-active);
+}
+
+.pong-overlay__text {
+  margin: 0;
+  font-size: 14px;
+  color: #000000;
+}
+
+.pong-window__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.pong-window__btn {
+  flex: 1;
+  height: 48px;
+}
+
 @media (max-width: 860px) {
   .feed-window__actions {
     flex-direction: column;
@@ -255,5 +471,49 @@
   .feed-supported {
     font-size: 13px;
     line-height: 1.35;
+  }
+
+  .pong-window__body {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .pong-scoreboard {
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+
+  .pong-scoreboard__goal {
+    display: none;
+  }
+
+  .pong-overlay__title {
+    font-size: 18px;
+  }
+
+  .pong-overlay__text {
+    font-size: 12px;
+  }
+
+  .pong-window__btn {
+    height: 44px;
+    font-size: 15px;
+  }
+
+  .games-window__body {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .games-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .games-item__btn,
+  .games-window__close {
+    width: 100%;
+    height: 44px;
   }
 }

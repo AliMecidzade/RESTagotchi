@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-import { createPet, getFoods, getPet, getPets, performAction } from './api/pets'
+import { createPet, deletePet, getFoods, getPet, getPets, performAction } from './api/pets'
 import CreatePetScreen from './components/CreatePetScreen'
 import FatalErrorModal from './components/FatalErrorModal'
 import FeedModal from './components/FeedModal'
+import GamesModal from './components/GamesModal'
 import PetStage from './components/PetStage'
+import PongModal from './components/PongModal'
 import StatsWindow from './components/StatsWindow'
 import Taskbar from './components/Taskbar'
 import { useDraggable } from './hooks/useDraggable'
@@ -27,6 +29,7 @@ function App() {
 
   const [isSleeping, setIsSleeping] = useState(false)
   const [isFeedOpen, setIsFeedOpen] = useState(false)
+  const [activeGameModal, setActiveGameModal] = useState(null)
   const [selectedFile, setSelectedFile] = useState('report_2026.pdf')
   const [cloudText, setCloudText] = useState('I am the one who knocks')
   const [petBounceKey, setPetBounceKey] = useState(0)
@@ -37,6 +40,7 @@ function App() {
   const extractDrag = useDraggable()
   const statsDrag = useDraggable()
   const feedDrag = useDraggable()
+  const gameDrag = useDraggable()
   const fatalDrag = useDraggable()
 
   function syncPetInList(updatedPet) {
@@ -53,6 +57,7 @@ function App() {
     syncPetInList(deadPet)
     setIsSleeping(false)
     setIsFeedOpen(false)
+    setActiveGameModal(null)
     setFrontWindow('fatal')
   }
 
@@ -85,20 +90,24 @@ function App() {
     }
   }, [])
 
+  const activePetId = activePet?.id
+  const activePetAlive = Boolean(activePet?.is_alive)
+
   useEffect(() => {
-    if (!activePet || !activePet.is_alive || showCreateScreen) {
+    if (!activePetId || !activePetAlive || showCreateScreen) {
       return undefined
     }
 
     let ignore = false
     const timerId = window.setInterval(async () => {
       try {
-        const updated = await getPet(activePet.id)
+        const updated = await getPet(activePetId)
         if (!ignore && updated?.id) {
           syncPetInList(updated)
           if (!updated.is_alive) {
             setIsSleeping(false)
             setIsFeedOpen(false)
+            setActiveGameModal(null)
             setFrontWindow('fatal')
           }
         }
@@ -111,7 +120,7 @@ function App() {
       ignore = true
       window.clearInterval(timerId)
     }
-  }, [activePet, showCreateScreen])
+  }, [activePetId, activePetAlive, showCreateScreen])
 
   async function handleCreatePet(event) {
     event.preventDefault()
@@ -127,6 +136,7 @@ function App() {
       setIsExtractDialogOpen(false)
       setIsSleeping(false)
       setIsFeedOpen(false)
+      setActiveGameModal(null)
       setCloudText('I am the one who knocks')
     } catch (err) {
       setError(err.message)
@@ -154,14 +164,21 @@ function App() {
     }
   }
 
-  async function handleAction(actionName, filenameOverride) {
+  async function handleAction(actionName, payloadOverride, gameResult) {
     if (!activePet) return
     setLoading(true)
     setError('')
 
     try {
-      const fileToFeed = filenameOverride ?? selectedFile
-      const data = await performAction(activePet.id, actionName, fileToFeed)
+      const actionPayload =
+        actionName === 'play'
+          ? gameResult
+            ? gameResult.won
+              ? 'win'
+              : 'lose'
+            : payloadOverride
+          : (payloadOverride ?? selectedFile)
+      const data = await performAction(activePet.id, actionName, actionPayload)
 
       if (!data.is_alive) {
         applyDeadState(data)
@@ -180,9 +197,22 @@ function App() {
         }
       } else if (actionName === 'play') {
         setPetBounceKey((k) => k + 1)
-        setCloudText('Woohoo! That mini-game was fun!\n(+25% Happiness)')
+        if (gameResult) {
+          setCloudText(
+            gameResult.won
+              ? `GG! You beat me ${gameResult.playerScore}-${gameResult.botScore} at Pong!\n(+30% Happiness)`
+              : `Haha! ${data.name} wins ${gameResult.botScore}-${gameResult.playerScore} at Pong!\n(+12% Happiness)`
+          )
+        } else {
+          setCloudText('Woohoo! That mini-game was fun!\n(+25% Happiness)')
+        }
+      } else if (actionName === 'pet') {
+        const reply = PET_REPLIES[petBounceKey % PET_REPLIES.length]
+        setPetBounceKey((k) => k + 1)
+        setCloudText(`${reply}\n(+3% Happiness)`)
       } else if (actionName === 'sleep') {
         setIsFeedOpen(false)
+        setActiveGameModal(null)
         setIsSleeping(true)
       }
     } catch (err) {
@@ -202,8 +232,48 @@ function App() {
 
   function handlePetClippy() {
     if (!activePet?.is_alive || isSleeping) return
-    setPetBounceKey((k) => k + 1)
-    setCloudText(PET_REPLIES[petBounceKey % PET_REPLIES.length])
+    handleAction('pet')
+  }
+
+  async function handleDeletePet(petId) {
+    setLoading(true)
+    setError('')
+
+    try {
+      await deletePet(petId)
+      const remaining = pets.filter((item) => item.id !== petId)
+      setPets(remaining)
+
+      if (activePet?.id === petId) {
+        statsDrag.resetPosition()
+        feedDrag.resetPosition()
+        gameDrag.resetPosition()
+        fatalDrag.resetPosition()
+        if (remaining.length > 0) {
+          const nextPet = remaining[remaining.length - 1]
+          setActivePet(nextPet)
+          setIsSleeping(false)
+          setIsFeedOpen(false)
+          setActiveGameModal(null)
+          setCloudText(nextPet.is_alive ? 'I am the one who knocks' : 'X_X  System halted...')
+          if (!nextPet.is_alive) {
+            setFrontWindow('fatal')
+          }
+        } else {
+          extractDrag.resetPosition()
+          setActivePet(null)
+          setShowCreateScreen(true)
+          setIsExtractDialogOpen(true)
+          setIsSleeping(false)
+          setIsFeedOpen(false)
+          setActiveGameModal(null)
+        }
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   function handleCloseExtractDialog() {
@@ -246,7 +316,7 @@ function App() {
   if (isDead) {
     displayedCloud = 'X_X  System halted...'
   } else if (isSleeping) {
-    displayedCloud = 'Zzz... Clippy is sleeping\n(+50% Energy restored!)'
+    displayedCloud = 'Zzz... Clippy is sleeping\n(+35% Energy restored!)'
   }
 
   const deathText =
@@ -311,13 +381,20 @@ function App() {
               }}
               onOpenFeed={() => {
                 setError('')
+                setActiveGameModal(null)
                 feedDrag.resetPosition()
                 setFrontWindow('feed')
                 setIsFeedOpen(true)
               }}
               onSleep={() => handleAction('sleep')}
               onWakeUp={handleWakeUp}
-              onPlay={() => handleAction('play')}
+              onPlay={() => {
+                setError('')
+                setIsFeedOpen(false)
+                gameDrag.resetPosition()
+                setFrontWindow('game')
+                setActiveGameModal('menu')
+              }}
               onPet={handlePetClippy}
             />
           </div>
@@ -340,6 +417,36 @@ function App() {
             />
           )}
 
+          {activeGameModal === 'menu' && !isDead && (
+            <GamesModal
+              petName={activePet.name}
+              isFront={frontWindow === 'game'}
+              drag={gameDrag}
+              onFocus={() => setFrontWindow('game')}
+              onClose={() => setActiveGameModal(null)}
+              onSelectGame={(gameId) => {
+                gameDrag.resetPosition()
+                setActiveGameModal(gameId)
+              }}
+            />
+          )}
+
+          {activeGameModal === 'pong' && !isDead && (
+            <PongModal
+              petName={activePet.name}
+              loading={loading}
+              isFront={frontWindow === 'game'}
+              drag={gameDrag}
+              onFocus={() => setFrontWindow('game')}
+              onBack={() => {
+                gameDrag.resetPosition()
+                setActiveGameModal('menu')
+              }}
+              onClose={() => setActiveGameModal(null)}
+              onFinishGame={(result) => handleAction('play', undefined, result)}
+            />
+          )}
+
           {isDead && (
             <FatalErrorModal
               deathText={deathText}
@@ -349,10 +456,12 @@ function App() {
               onRestart={() => {
                 extractDrag.resetPosition()
                 statsDrag.resetPosition()
+                gameDrag.resetPosition()
                 fatalDrag.resetPosition()
                 setShowCreateScreen(true)
                 setIsExtractDialogOpen(true)
                 setIsFeedOpen(false)
+                setActiveGameModal(null)
                 setIsSleeping(false)
                 setError('')
               }}
@@ -367,22 +476,27 @@ function App() {
         pets={pets}
         onNewPetMode={() => {
           extractDrag.resetPosition()
+          gameDrag.resetPosition()
           setShowCreateScreen(true)
           setIsExtractDialogOpen(true)
           setIsFeedOpen(false)
+          setActiveGameModal(null)
           setIsSleeping(false)
           setError('')
         }}
         onRefreshPet={handleRefreshPet}
+        onDeletePet={handleDeletePet}
         onSelectExistingPet={(chosen) => {
           statsDrag.resetPosition()
           feedDrag.resetPosition()
+          gameDrag.resetPosition()
           fatalDrag.resetPosition()
           setActivePet(chosen)
           setShowCreateScreen(false)
           setIsExtractDialogOpen(false)
           setIsSleeping(false)
           setIsFeedOpen(false)
+          setActiveGameModal(null)
           setCloudText(chosen.is_alive ? 'I am the one who knocks' : 'X_X  System halted...')
           if (!chosen.is_alive) {
             setFrontWindow('fatal')

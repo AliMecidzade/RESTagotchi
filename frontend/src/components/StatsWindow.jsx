@@ -41,7 +41,7 @@ function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFo
           <div className="stat-row__header">
             <span className="stat-row__label">Energy ({displayStats.energy}%)</span>
             {isSleeping && pet.is_alive && (
-              <span className="stat-row__boost">+50% Energy ⚡</span>
+              <span className="stat-row__boost">+35% Energy ⚡</span>
             )}
           </div>
           <div className="stat-track">

@@ -58,7 +58,7 @@ function CreatePetScreen({
               autoFocus
             />
 
-            <p className="extract-window__hint">Max 30 chars • Letters &amp; digits</p>
+            <p className="extract-window__hint">Max 30 characters</p>
 
             <div className="extract-window__actions">
               <button

@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Blueprint, Flask, jsonify, request, send_from_directory
 
 from Database.database import SqlitePetRepository, default_db_path
 from domain import (
@@ -11,6 +11,7 @@ from domain import (
     Pet,
     PetDeadError,
     PetNotFoundError,
+    PlayResultError,
     UnknownActionError,
 )
 from repository import JsonPetRepository, PetRepository
@@ -22,6 +23,13 @@ def default_data_path() -> Path:
     if override:
         return Path(override)
     return Path(__file__).resolve().parent / "data" / "pets.json"
+
+
+def default_frontend_dir() -> Path:
+    override = os.environ.get("FRONTEND_DIST")
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parent / "static_frontend"
 
 
 def default_repository() -> PetRepository:
@@ -44,31 +52,40 @@ def pet_resource(pet: Pet) -> dict:
 def create_app(
     repository: PetRepository | None = None,
     clock: Clock | None = None,
+    frontend_dir: Path | None = None,
 ) -> Flask:
     app = Flask(__name__)
-    service = PetService(repository or default_repository(), clock=clock)
+    repo = repository or default_repository()
+    service = PetService(repo, clock=clock)
+    static_dir = Path(frontend_dir) if frontend_dir is not None else default_frontend_dir()
+    static_root = static_dir.resolve()
 
-    @app.get("/")
-    def index():
+    api = Blueprint("api", __name__, url_prefix="/api")
+
+    @api.get("")
+    @api.get("/")
+    def api_index():
         return jsonify({"status": "alive", "message": "RESTagotchi API is ready!"})
 
-    @app.get("/status")
-    def status():
-        return jsonify({"saturation": 50, "happiness": 50, "is_alive": True})
+    @api.get("/health")
+    def health():
+        return jsonify(
+            {
+                "status": "ok",
+                "storage": type(repo).__name__,
+                "pets_count": service.count_pets(),
+            }
+        )
 
-    @app.get("/pet/<name>")
-    def pet_info(name):
-        return jsonify({"message": f"Pet {name} is doing great!", "owner": "Team"})
-
-    @app.get("/actions")
+    @api.get("/actions")
     def list_actions():
         return jsonify(service.list_actions())
 
-    @app.get("/foods")
+    @api.get("/foods")
     def list_foods():
         return jsonify(service.list_foods())
 
-    @app.post("/pets")
+    @api.post("/pets")
     def create_pet():
         body = request.get_json(silent=True)
         if not isinstance(body, dict):
@@ -79,11 +96,11 @@ def create_app(
             return jsonify({"error": str(exc)}), 400
         return jsonify(pet_resource(pet)), 201
 
-    @app.get("/pets")
+    @api.get("/pets")
     def list_pets():
         return jsonify([pet_resource(pet) for pet in service.list_pets()])
 
-    @app.get("/pets/<pet_id>")
+    @api.get("/pets/<pet_id>")
     def get_pet(pet_id):
         try:
             pet = service.get_pet(pet_id)
@@ -91,15 +108,25 @@ def create_app(
             return jsonify({"error": "Pet not found"}), 404
         return jsonify(pet_resource(pet))
 
-    @app.post("/pets/<pet_id>/actions/<action_name>")
+    @api.delete("/pets/<pet_id>")
+    def delete_pet(pet_id):
+        try:
+            service.delete_pet(pet_id)
+        except PetNotFoundError:
+            return jsonify({"error": "Pet not found"}), 404
+        return "", 204
+
+    @api.post("/pets/<pet_id>/actions/<action_name>")
     def perform_action(pet_id, action_name):
         body = request.get_json(silent=True)
         filename = body.get("file") if isinstance(body, dict) else None
+        result = body.get("result") if isinstance(body, dict) else None
         try:
             pet, meal = service.perform_action(
                 pet_id,
                 action_name.strip().lower(),
                 filename=filename,
+                result=result,
             )
         except PetNotFoundError:
             return jsonify({"error": "Pet not found"}), 404
@@ -113,12 +140,31 @@ def create_app(
             ), 409
         except UnknownActionError:
             return jsonify({"error": "Unknown action"}), 400
-        except FoodError as exc:
+        except (FoodError, PlayResultError) as exc:
             return jsonify({"error": str(exc)}), 400
         payload = pet_resource(pet)
         if meal is not None:
             payload["meal"] = meal
         return jsonify(payload)
+
+    app.register_blueprint(api)
+
+    @app.get("/")
+    def serve_index():
+        if (static_root / "index.html").is_file():
+            return send_from_directory(static_root, "index.html")
+        return jsonify({"status": "alive", "message": "RESTagotchi API is ready!"})
+
+    @app.get("/<path:asset_path>")
+    def serve_frontend(asset_path):
+        if asset_path == "api" or asset_path.startswith("api/"):
+            return jsonify({"error": "Not found"}), 404
+        candidate = (static_root / asset_path).resolve()
+        if candidate.is_relative_to(static_root) and candidate.is_file():
+            return send_from_directory(static_root, asset_path)
+        if (static_root / "index.html").is_file():
+            return send_from_directory(static_root, "index.html")
+        return jsonify({"error": "Not found"}), 404
 
     return app
 
