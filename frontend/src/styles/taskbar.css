@@ -43,7 +43,7 @@
   font-weight: 700;
   line-height: 1;
   color: #000000;
-  cursor: pointer;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;

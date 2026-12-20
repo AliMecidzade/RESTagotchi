@@ -6,12 +6,16 @@
   background: transparent;
   border: 2px solid transparent;
   padding: 6px 8px;
-  cursor: pointer;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
 }
 
 .desktop-shortcut:hover {
   background: rgba(0, 0, 128, 0.25);
   border-color: rgba(255, 255, 255, 0.45);
+}
+
+.desktop-shortcut--centered {
+  margin: auto;
 }
 
 .desktop-shortcut__icon {
@@ -79,7 +83,7 @@
 }
 
 @media (min-width: 861px) {
-  .desktop-stage--create .desktop-shortcut {
+  .desktop-stage--create .desktop-icons {
     position: absolute;
     left: 24px;
     top: 24px;

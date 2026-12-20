@@ -51,7 +51,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
 }
 
 .win-close-btn:active {
@@ -65,7 +65,7 @@
   color: #000000;
   font-size: 14px;
   font-weight: 700;
-  cursor: pointer;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;

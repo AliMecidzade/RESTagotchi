@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import {
   createPet,
@@ -13,6 +13,7 @@ import {
   setClientKey,
 } from './api/pets'
 import CreatePetScreen from './components/CreatePetScreen'
+import DesktopIcons from './components/DesktopIcons'
 import FatalErrorModal from './components/FatalErrorModal'
 import FeedModal from './components/FeedModal'
 import GamesModal from './components/GamesModal'
@@ -21,6 +22,7 @@ import PongModal from './components/PongModal'
 import StatsWindow from './components/StatsWindow'
 import SyncKeyModal from './components/SyncKeyModal'
 import Taskbar from './components/Taskbar'
+import WallpaperModal from './components/WallpaperModal'
 import { useDraggable } from './hooks/useDraggable'
 import {
   DEATH_MESSAGES,
@@ -30,6 +32,10 @@ import {
   getPetLevel,
   toDisplayStats,
 } from './utils/petHelpers'
+import { playWindowSound } from './utils/sounds'
+import { WALLPAPER_STORAGE_KEY, getWallpaperById } from './utils/wallpapers'
+
+const MUTE_STORAGE_KEY = 'restagotchi_muted'
 
 function App() {
   const [pets, setPets] = useState([])
@@ -44,6 +50,7 @@ function App() {
   const [activeGameModal, setActiveGameModal] = useState(null)
   const [clientKey, setClientKeyState] = useState(() => getClientKey())
   const [isSyncOpen, setIsSyncOpen] = useState(false)
+  const [isWallpaperOpen, setIsWallpaperOpen] = useState(false)
   const [selectedFile, setSelectedFile] = useState('report_2026.pdf')
   const [cloudText, setCloudText] = useState('I am the one who knocks')
   const [petBounceKey, setPetBounceKey] = useState(0)
@@ -51,12 +58,34 @@ function App() {
   const [error, setError] = useState('')
   const [frontWindow, setFrontWindow] = useState('feed')
 
+  const [isMuted, setIsMuted] = useState(() => {
+    try {
+      return window.localStorage.getItem(MUTE_STORAGE_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  const [wallpaperId, setWallpaperId] = useState(() => {
+    try {
+      return window.localStorage.getItem(WALLPAPER_STORAGE_KEY) || 'teal'
+    } catch {
+      return 'teal'
+    }
+  })
+
+  const isMutedRef = useRef(isMuted)
+  useEffect(() => {
+    isMutedRef.current = isMuted
+  }, [isMuted])
+
   const extractDrag = useDraggable()
   const statsDrag = useDraggable()
   const feedDrag = useDraggable()
   const gameDrag = useDraggable()
   const fatalDrag = useDraggable()
   const syncDrag = useDraggable()
+  const wallpaperDrag = useDraggable()
 
   function syncPetInList(updatedPet) {
     setActivePet(updatedPet)
@@ -69,11 +98,15 @@ function App() {
   }
 
   function applyDeadState(deadPet) {
+    const wasDead = Boolean(activePet && !activePet.is_alive)
     syncPetInList(deadPet)
     setIsSleeping(false)
     setIsFeedOpen(false)
     setActiveGameModal(null)
     setFrontWindow('fatal')
+    if (!wasDead) {
+      playWindowSound('open', isMutedRef.current)
+    }
   }
 
   useEffect(() => {
@@ -124,6 +157,7 @@ function App() {
             setIsFeedOpen(false)
             setActiveGameModal(null)
             setFrontWindow('fatal')
+            playWindowSound('open', isMutedRef.current)
           }
         }
       } catch {
@@ -153,6 +187,7 @@ function App() {
       setIsFeedOpen(false)
       setActiveGameModal(null)
       setCloudText('I am the one who knocks')
+      playWindowSound('close', isMuted)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -203,6 +238,9 @@ function App() {
       syncPetInList(data)
 
       if (actionName === 'eat') {
+        if (isFeedOpen) {
+          playWindowSound('close', isMuted)
+        }
         setIsFeedOpen(false)
         if (data.meal) {
           const restored = data.meal.saturation_restored ?? data.meal.hunger_restored ?? 0
@@ -290,6 +328,7 @@ function App() {
     const next = setClientKey(rawKey)
     setClientKeyState(next)
     setIsSyncOpen(false)
+    playWindowSound('close', isMuted)
     await reloadPets()
   }
 
@@ -297,13 +336,72 @@ function App() {
     const next = resetClientKey()
     setClientKeyState(next)
     setIsSyncOpen(false)
+    playWindowSound('close', isMuted)
     await reloadPets()
   }
 
   function handleOpenSyncModal() {
     syncDrag.resetPosition()
     setFrontWindow('sync')
+    if (!isSyncOpen) {
+      playWindowSound('open', isMuted)
+    }
     setIsSyncOpen(true)
+  }
+
+  function handleCloseSyncModal() {
+    setIsSyncOpen(false)
+    playWindowSound('close', isMuted)
+  }
+
+  function handleToggleMute() {
+    setIsMuted((prev) => {
+      const next = !prev
+      try {
+        window.localStorage.setItem(MUTE_STORAGE_KEY, String(next))
+      } catch {
+        // Ignore storage errors
+      }
+      return next
+    })
+  }
+
+  function handleSelectWallpaper(nextId) {
+    setWallpaperId(nextId)
+    try {
+      window.localStorage.setItem(WALLPAPER_STORAGE_KEY, nextId)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleOpenWallpapers() {
+    wallpaperDrag.resetPosition()
+    setFrontWindow('wallpaper')
+    if (!isWallpaperOpen) {
+      playWindowSound('open', isMuted)
+    }
+    setIsWallpaperOpen(true)
+  }
+
+  function handleCloseWallpapers() {
+    setIsWallpaperOpen(false)
+    playWindowSound('close', isMuted)
+  }
+
+  function handleOpenGames() {
+    if (showCreateScreen || !activePet?.is_alive || isSleeping) {
+      setError('Extract or wake up a living Clippy first to play games!')
+      return
+    }
+    setError('')
+    setIsFeedOpen(false)
+    gameDrag.resetPosition()
+    setFrontWindow('game')
+    if (!activeGameModal) {
+      playWindowSound('open', isMuted)
+    }
+    setActiveGameModal('menu')
   }
 
   async function handleDeletePet(petId) {
@@ -348,6 +446,7 @@ function App() {
   }
 
   function handleCloseExtractDialog() {
+    playWindowSound('close', isMuted)
     if (activePet) {
       setShowCreateScreen(false)
     } else {
@@ -359,6 +458,15 @@ function App() {
   const level = getPetLevel(activePet)
   const isDead = Boolean(activePet && !activePet.is_alive)
   const isNight = !showCreateScreen && isSleeping && !isDead
+
+  const activeWallpaper = getWallpaperById(wallpaperId)
+  const desktopStyle = activeWallpaper.image
+    ? {
+        backgroundImage: isNight
+          ? `linear-gradient(rgba(10, 15, 56, 0.72), rgba(10, 15, 56, 0.72)), url("${activeWallpaper.image}")`
+          : `url("${activeWallpaper.image}")`,
+      }
+    : undefined
 
   const matchedFood = findFoodByFilename(selectedFile, foods)
   const quickFoodOptions =
@@ -394,8 +502,16 @@ function App() {
     DEATH_MESSAGES[activePet?.cause_of_death] ||
     'Your pet crashed fatally and moved to the Recycle Bin.\n\nTry again with a new pet!'
 
+  const desktopIconsNode = (
+    <DesktopIcons
+      isMuted={isMuted}
+      onOpenWallpapers={handleOpenWallpapers}
+      onToggleMute={handleToggleMute}
+    />
+  )
+
   return (
-    <div className={`desktop ${isNight ? 'desktop--night' : ''}`}>
+    <div className={`desktop ${isNight ? 'desktop--night' : ''}`} style={desktopStyle}>
       {error && (
         <div className="inline-error-banner" role="alert">
           <span>Error: {error}</span>
@@ -412,6 +528,7 @@ function App() {
 
       {showCreateScreen || !activePet ? (
         <CreatePetScreen
+          desktopIcons={desktopIconsNode}
           isExtractDialogOpen={isExtractDialogOpen}
           newPetName={newPetName}
           loading={loading}
@@ -420,6 +537,7 @@ function App() {
             extractDrag.resetPosition()
             setError('')
             setIsExtractDialogOpen(true)
+            playWindowSound('open', isMuted)
           }}
           onCloseDialog={handleCloseExtractDialog}
           onOpenSync={handleOpenSyncModal}
@@ -429,6 +547,8 @@ function App() {
       ) : (
         <main className="desktop-stage">
           <div className="main-layout">
+            {desktopIconsNode}
+
             <StatsWindow
               pet={activePet}
               displayStats={displayStats}
@@ -456,17 +576,14 @@ function App() {
                 setActiveGameModal(null)
                 feedDrag.resetPosition()
                 setFrontWindow('feed')
+                if (!isFeedOpen) {
+                  playWindowSound('open', isMuted)
+                }
                 setIsFeedOpen(true)
               }}
               onSleep={() => handleAction('sleep')}
               onWakeUp={handleWakeUp}
-              onPlay={() => {
-                setError('')
-                setIsFeedOpen(false)
-                gameDrag.resetPosition()
-                setFrontWindow('game')
-                setActiveGameModal('menu')
-              }}
+              onPlay={handleOpenGames}
               onPet={handlePetClippy}
             />
           </div>
@@ -480,7 +597,10 @@ function App() {
               isFront={frontWindow === 'feed'}
               drag={feedDrag}
               onFocus={() => setFrontWindow('feed')}
-              onClose={() => setIsFeedOpen(false)}
+              onClose={() => {
+                setIsFeedOpen(false)
+                playWindowSound('close', isMuted)
+              }}
               onSelectFile={(fileName) => {
                 setSelectedFile(fileName)
                 setError('')
@@ -495,7 +615,10 @@ function App() {
               isFront={frontWindow === 'game'}
               drag={gameDrag}
               onFocus={() => setFrontWindow('game')}
-              onClose={() => setActiveGameModal(null)}
+              onClose={() => {
+                setActiveGameModal(null)
+                playWindowSound('close', isMuted)
+              }}
               onSelectGame={(gameId) => {
                 gameDrag.resetPosition()
                 setActiveGameModal(gameId)
@@ -514,7 +637,10 @@ function App() {
                 gameDrag.resetPosition()
                 setActiveGameModal('menu')
               }}
-              onClose={() => setActiveGameModal(null)}
+              onClose={() => {
+                setActiveGameModal(null)
+                playWindowSound('close', isMuted)
+              }}
               onFinishGame={(result) => handleAction('play', undefined, result)}
             />
           )}
@@ -526,6 +652,7 @@ function App() {
               drag={fatalDrag}
               onFocus={() => setFrontWindow('fatal')}
               onRestart={() => {
+                playWindowSound('close', isMuted)
                 extractDrag.resetPosition()
                 statsDrag.resetPosition()
                 gameDrag.resetPosition()
@@ -542,6 +669,17 @@ function App() {
         </main>
       )}
 
+      {isWallpaperOpen && (
+        <WallpaperModal
+          selectedId={wallpaperId}
+          isFront={frontWindow === 'wallpaper'}
+          drag={wallpaperDrag}
+          onFocus={() => setFrontWindow('wallpaper')}
+          onSelectWallpaper={handleSelectWallpaper}
+          onClose={handleCloseWallpapers}
+        />
+      )}
+
       {isSyncOpen && (
         <SyncKeyModal
           clientKey={clientKey}
@@ -550,7 +688,7 @@ function App() {
           isFront={frontWindow === 'sync'}
           drag={syncDrag}
           onFocus={() => setFrontWindow('sync')}
-          onClose={() => setIsSyncOpen(false)}
+          onClose={handleCloseSyncModal}
           onApplyKey={handleApplySyncKey}
           onResetKey={handleResetSyncKey}
         />
@@ -561,6 +699,9 @@ function App() {
         statusText={statusText}
         pets={pets}
         onNewPetMode={() => {
+          if (isDead) {
+            playWindowSound('close', isMuted)
+          }
           extractDrag.resetPosition()
           gameDrag.resetPosition()
           setShowCreateScreen(true)
@@ -569,6 +710,7 @@ function App() {
           setActiveGameModal(null)
           setIsSleeping(false)
           setError('')
+          playWindowSound('open', isMuted)
         }}
         onRefreshPet={handleRefreshPet}
         onDeletePet={handleDeletePet}
@@ -587,6 +729,7 @@ function App() {
           setCloudText(chosen.is_alive ? 'I am the one who knocks' : 'X_X  System halted...')
           if (!chosen.is_alive) {
             setFrontWindow('fatal')
+            playWindowSound('open', isMuted)
           }
           setError('')
         }}
