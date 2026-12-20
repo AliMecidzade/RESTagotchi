@@ -83,6 +83,12 @@ def test_delete(repo):
     assert repo.delete(pet.id) is False
 
 
+def test_ping(repo):
+    repo.ping()
+    repo.save(Pet.create("Clippy", NOW))
+    repo.ping()
+
+
 def test_save_many_with_nothing_is_a_no_op(repo):
     repo.save_many([])
     assert repo.list_all() == []

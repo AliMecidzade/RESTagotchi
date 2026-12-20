@@ -1,4 +1,7 @@
 import os
+import threading
+import time
+from collections import deque
 from pathlib import Path
 
 from flask import Blueprint, Flask, jsonify, request, send_from_directory
@@ -11,6 +14,7 @@ from domain import (
     InvalidPetNameError,
     Pet,
     PetDeadError,
+    PetLimitReachedError,
     PetNotFoundError,
     PlayResultError,
     UnknownActionError,
@@ -18,6 +22,28 @@ from domain import (
 )
 from repository import JsonPetRepository, PetRepository
 from service import PetService
+
+
+class RateLimiter:
+    def __init__(self, limit: int, window_seconds: int = 60) -> None:
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self._hits: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        if self.limit <= 0:
+            return True
+        now = time.monotonic()
+        cutoff = now - self.window_seconds
+        with self._lock:
+            bucket = self._hits.setdefault(key, deque())
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= self.limit:
+                return False
+            bucket.append(now)
+            return True
 
 
 def default_data_path() -> Path:
@@ -49,8 +75,16 @@ def current_owner_id() -> str:
     return normalize_owner_id(request.headers.get("X-Client-Id"))
 
 
+def client_ip() -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    if forwarded:
+        return forwarded.split(",", 1)[0].strip()
+    return request.remote_addr or "unknown"
+
+
 def pet_resource(pet: Pet) -> dict:
     data = pet.to_dict()
+    data.pop("owner_id", None)
     data["stats"] = {key: round(value, 1) for key, value in data["stats"].items()}
     return data
 
@@ -59,14 +93,50 @@ def create_app(
     repository: PetRepository | None = None,
     clock: Clock | None = None,
     frontend_dir: Path | None = None,
+    rate_limit: int = 120,
 ) -> Flask:
     app = Flask(__name__)
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     repo = repository or default_repository()
     service = PetService(repo, clock=clock)
+    limiter = RateLimiter(rate_limit)
     static_dir = Path(frontend_dir) if frontend_dir is not None else default_frontend_dir()
     static_root = static_dir.resolve()
 
+    @app.errorhandler(413)
+    def handle_payload_too_large(_exc):
+        return jsonify({"error": "Payload too large"}), 413
+
+    @app.after_request
+    def apply_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=()",
+        )
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com; "
+            "img-src 'self' data: blob:; "
+            "script-src 'self'; "
+            "connect-src 'self'; "
+            "frame-ancestors 'none'",
+        )
+        return response
+
     api = Blueprint("api", __name__, url_prefix="/api")
+
+    @api.before_request
+    def enforce_rate_limit():
+        if request.path == "/api/health":
+            return None
+        if not limiter.allow(client_ip()):
+            return jsonify({"error": "Too many requests"}), 429
+        return None
 
     @api.errorhandler(InvalidOwnerIdError)
     def handle_invalid_owner_id(exc):
@@ -79,13 +149,8 @@ def create_app(
 
     @api.get("/health")
     def health():
-        return jsonify(
-            {
-                "status": "ok",
-                "storage": type(repo).__name__,
-                "pets_count": service.count_pets(),
-            }
-        )
+        service.health_check()
+        return jsonify({"status": "ok"})
 
     @api.get("/actions")
     def list_actions():
@@ -104,6 +169,8 @@ def create_app(
             pet = service.create_pet(body.get("name", ""), owner_id=current_owner_id())
         except InvalidPetNameError as exc:
             return jsonify({"error": str(exc)}), 400
+        except PetLimitReachedError as exc:
+            return jsonify({"error": str(exc)}), 429
         return jsonify(pet_resource(pet)), 201
 
     @api.get("/pets")

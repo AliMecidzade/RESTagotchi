@@ -129,6 +129,10 @@ class SqlitePetRepository(PetRepository):
             )
         return cursor.rowcount > 0
 
+    def ping(self) -> None:
+        with closing(self._connect()) as connection:
+            connection.execute("SELECT 1").fetchone()
+
     # Internals
 
     def _connect(self) -> sqlite3.Connection:

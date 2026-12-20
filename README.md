@@ -19,7 +19,7 @@ All API routes are served under `/api`.
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api` | API readiness message |
-| `GET` | `/api/health` | Healthcheck with active storage backend and pet count |
+| `GET` | `/api/health` | O(1) storage healthcheck (`{"status": "ok"}`) |
 | `GET` | `/api/actions` | List available pet actions (`eat`, `play`, `sleep`, `pet`) |
 | `GET` | `/api/foods` | List supported file types and their stat effects |
 | `GET` | `/api/pets` | List all pets (ticks elapsed time) |
@@ -46,7 +46,7 @@ All API routes are served under `/api`.
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python src/app.py
 ```
 
@@ -97,6 +97,18 @@ npm run build
 - **CD (`cd.yml`)**: Triggered via `workflow_run` only after `Python CI` succeeds on `main` — builds and pushes the full-stack Docker image to `ghcr.io/alimecidzade/restagotchi`.
 - **Hosting (Render)**: Auto-deploys from `main` using the root `Dockerfile`. Render's free tier uses ephemeral disk storage, so SQLite data resets on container restarts/redeploys.
 - **Monitoring (UptimeRobot)**: External HTTP checks against `/` (frontend) and/or `/api/health` (API + storage).
+
+## Security
+
+- Request body size capped at 16 KB (`MAX_CONTENT_LENGTH`) with JSON `413` responses.
+- O(1) `/api/health` storage ping (`SELECT 1` in SQLite) returning only `{"status": "ok"}`.
+- Per-IP sliding-window rate limiting on `/api/*` (exempting `/api/health`) and a cap of 20 pets per workspace key.
+- Filename length limited to 128 characters; `owner_id` requires at least 8 characters and is omitted from public pet responses.
+- Thread-safe `PetService` locking to prevent lost updates under multi-threaded Gunicorn.
+- Sync links pass keys via URL fragment (`#key=...`) using 12-character keys (`CLIP-XXXX-XXXX-XXXX`) so keys are never sent in HTTP requests or server logs.
+- Security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`).
+- Production Docker image runs as non-root `appuser`, installs only `requirements.txt` (dev tools separated into `requirements-dev.txt`), and configures Gunicorn timeouts and `--max-requests`.
+- CI uses job-scoped least-privilege permissions and CD checks out the exact CI-verified `head_sha`.
 
 ## Design
 
