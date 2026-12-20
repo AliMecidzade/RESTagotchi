@@ -56,6 +56,7 @@ function App() {
   const feedDrag = useDraggable()
   const gameDrag = useDraggable()
   const fatalDrag = useDraggable()
+  const syncDrag = useDraggable()
 
   function syncPetInList(updatedPet) {
     setActivePet(updatedPet)
@@ -299,6 +300,12 @@ function App() {
     await reloadPets()
   }
 
+  function handleOpenSyncModal() {
+    syncDrag.resetPosition()
+    setFrontWindow('sync')
+    setIsSyncOpen(true)
+  }
+
   async function handleDeletePet(petId) {
     setLoading(true)
     setError('')
@@ -415,6 +422,7 @@ function App() {
             setIsExtractDialogOpen(true)
           }}
           onCloseDialog={handleCloseExtractDialog}
+          onOpenSync={handleOpenSyncModal}
           onNameChange={setNewPetName}
           onSubmit={handleCreatePet}
         />
@@ -539,6 +547,9 @@ function App() {
           clientKey={clientKey}
           syncLink={getSyncLink()}
           loading={loading}
+          isFront={frontWindow === 'sync'}
+          drag={syncDrag}
+          onFocus={() => setFrontWindow('sync')}
           onClose={() => setIsSyncOpen(false)}
           onApplyKey={handleApplySyncKey}
           onResetKey={handleResetSyncKey}
@@ -561,7 +572,7 @@ function App() {
         }}
         onRefreshPet={handleRefreshPet}
         onDeletePet={handleDeletePet}
-        onOpenSync={() => setIsSyncOpen(true)}
+        onOpenSync={handleOpenSyncModal}
         onSelectExistingPet={(chosen) => {
           statsDrag.resetPosition()
           feedDrag.resetPosition()

@@ -7,6 +7,7 @@ function CreatePetScreen({
   drag,
   onOpenDialog,
   onCloseDialog,
+  onOpenSync,
   onNameChange,
   onSubmit,
 }) {
@@ -67,6 +68,14 @@ function CreatePetScreen({
                 disabled={loading}
               >
                 {loading ? 'Extracting...' : 'Extract'}
+              </button>
+              <button
+                type="button"
+                className="win-btn extract-window__btn"
+                disabled={loading}
+                onClick={onOpenSync}
+              >
+                Sync Key
               </button>
               <button
                 type="button"
