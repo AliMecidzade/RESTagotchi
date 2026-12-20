@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-import { createPet, deletePet, getFoods, getPet, getPets, performAction } from './api/pets'
+import {
+  createPet,
+  deletePet,
+  getClientKey,
+  getFoods,
+  getPet,
+  getPets,
+  getSyncLink,
+  performAction,
+  resetClientKey,
+  setClientKey,
+} from './api/pets'
 import CreatePetScreen from './components/CreatePetScreen'
 import FatalErrorModal from './components/FatalErrorModal'
 import FeedModal from './components/FeedModal'
@@ -8,6 +19,7 @@ import GamesModal from './components/GamesModal'
 import PetStage from './components/PetStage'
 import PongModal from './components/PongModal'
 import StatsWindow from './components/StatsWindow'
+import SyncKeyModal from './components/SyncKeyModal'
 import Taskbar from './components/Taskbar'
 import { useDraggable } from './hooks/useDraggable'
 import {
@@ -30,6 +42,8 @@ function App() {
   const [isSleeping, setIsSleeping] = useState(false)
   const [isFeedOpen, setIsFeedOpen] = useState(false)
   const [activeGameModal, setActiveGameModal] = useState(null)
+  const [clientKey, setClientKeyState] = useState(() => getClientKey())
+  const [isSyncOpen, setIsSyncOpen] = useState(false)
   const [selectedFile, setSelectedFile] = useState('report_2026.pdf')
   const [cloudText, setCloudText] = useState('I am the one who knocks')
   const [petBounceKey, setPetBounceKey] = useState(0)
@@ -233,6 +247,56 @@ function App() {
   function handlePetClippy() {
     if (!activePet?.is_alive || isSleeping) return
     handleAction('pet')
+  }
+
+  async function reloadPets() {
+    setLoading(true)
+    setError('')
+    try {
+      const list = await getPets()
+      setIsSleeping(false)
+      setIsFeedOpen(false)
+      setActiveGameModal(null)
+      statsDrag.resetPosition()
+      feedDrag.resetPosition()
+      gameDrag.resetPosition()
+      fatalDrag.resetPosition()
+      if (Array.isArray(list) && list.length > 0) {
+        const nextPet = list[list.length - 1]
+        setPets(list)
+        setActivePet(nextPet)
+        setShowCreateScreen(false)
+        setIsExtractDialogOpen(false)
+        setCloudText(nextPet.is_alive ? 'I am the one who knocks' : 'X_X  System halted...')
+        if (!nextPet.is_alive) {
+          setFrontWindow('fatal')
+        }
+      } else {
+        extractDrag.resetPosition()
+        setPets([])
+        setActivePet(null)
+        setShowCreateScreen(true)
+        setIsExtractDialogOpen(true)
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleApplySyncKey(rawKey) {
+    const next = setClientKey(rawKey)
+    setClientKeyState(next)
+    setIsSyncOpen(false)
+    await reloadPets()
+  }
+
+  async function handleResetSyncKey() {
+    const next = resetClientKey()
+    setClientKeyState(next)
+    setIsSyncOpen(false)
+    await reloadPets()
   }
 
   async function handleDeletePet(petId) {
@@ -470,6 +534,17 @@ function App() {
         </main>
       )}
 
+      {isSyncOpen && (
+        <SyncKeyModal
+          clientKey={clientKey}
+          syncLink={getSyncLink()}
+          loading={loading}
+          onClose={() => setIsSyncOpen(false)}
+          onApplyKey={handleApplySyncKey}
+          onResetKey={handleResetSyncKey}
+        />
+      )}
+
       <Taskbar
         activePet={showCreateScreen ? null : activePet}
         statusText={statusText}
@@ -486,6 +561,7 @@ function App() {
         }}
         onRefreshPet={handleRefreshPet}
         onDeletePet={handleDeletePet}
+        onOpenSync={() => setIsSyncOpen(true)}
         onSelectExistingPet={(chosen) => {
           statsDrag.resetPosition()
           feedDrag.resetPosition()

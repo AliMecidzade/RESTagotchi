@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from domain import (
     ACTIONS,
+    DEFAULT_OWNER_ID,
     FOOD_CATALOG,
     Clock,
     EatAction,
@@ -23,20 +24,20 @@ class PetService:
         self.repository = repository
         self.clock = clock or Clock()
 
-    def create_pet(self, name: str) -> Pet:
-        pet = Pet.create(name, self.clock.now())
+    def create_pet(self, name: str, owner_id: str = DEFAULT_OWNER_ID) -> Pet:
+        pet = Pet.create(name, self.clock.now(), owner_id=owner_id)
         self.repository.save(pet)
         return pet
 
-    def get_pet(self, pet_id: str) -> Pet:
-        pet = self._require(pet_id)
+    def get_pet(self, pet_id: str, owner_id: str = DEFAULT_OWNER_ID) -> Pet:
+        pet = self._require(pet_id, owner_id)
         pet.tick(self.clock.now())
         self.repository.save(pet)
         return pet
 
-    def list_pets(self) -> list[Pet]:
+    def list_pets(self, owner_id: str = DEFAULT_OWNER_ID) -> list[Pet]:
         now = self.clock.now()
-        pets = self.repository.list_all()
+        pets = self.repository.list_all(owner_id=owner_id)
         for pet in pets:
             pet.tick(now)
         self.repository.save_many(pets)
@@ -48,8 +49,9 @@ class PetService:
         action_name: str,
         filename: str | None = None,
         result: str | None = None,
+        owner_id: str = DEFAULT_OWNER_ID,
     ) -> tuple[Pet, dict | None]:
-        pet = self._require(pet_id)
+        pet = self._require(pet_id, owner_id)
         if not pet.is_alive:
             raise PetDeadError(pet)
         meal = None
@@ -74,15 +76,15 @@ class PetService:
     def list_foods(self) -> list[dict]:
         return [food.to_dict() for food in FOOD_CATALOG]
 
-    def delete_pet(self, pet_id: str) -> None:
-        if not self.repository.delete(pet_id):
-            raise PetNotFoundError(pet_id)
+    def delete_pet(self, pet_id: str, owner_id: str = DEFAULT_OWNER_ID) -> None:
+        self._require(pet_id, owner_id)
+        self.repository.delete(pet_id)
 
     def count_pets(self) -> int:
         return len(self.repository.list_all())
 
-    def _require(self, pet_id: str) -> Pet:
+    def _require(self, pet_id: str, owner_id: str = DEFAULT_OWNER_ID) -> Pet:
         pet = self.repository.get(pet_id)
-        if pet is None:
+        if pet is None or pet.owner_id != owner_id:
             raise PetNotFoundError(pet_id)
         return pet

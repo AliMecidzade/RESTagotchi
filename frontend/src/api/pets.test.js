@@ -1,5 +1,15 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createPet, deletePet, getFoods, getPet, getPets, performAction } from './pets'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  createPet,
+  deletePet,
+  getFoods,
+  getPet,
+  getPets,
+  performAction,
+  setClientKey,
+} from './pets'
+
+const TEST_KEY = 'CLIP-TEST-1234'
 
 function mockFetch({ ok = true, status = 200, text = '{}' }) {
   globalThis.fetch = vi.fn().mockResolvedValue({
@@ -9,40 +19,51 @@ function mockFetch({ ok = true, status = 200, text = '{}' }) {
   })
 }
 
+beforeEach(() => {
+  window.localStorage.clear()
+  window.history.replaceState({}, '', '/')
+  setClientKey(TEST_KEY)
+})
+
 afterEach(() => {
   vi.restoreAllMocks()
 })
 
 describe('pets API client', () => {
-  it('loads pets and foods', async () => {
+  it('loads pets and foods with X-Client-Id header', async () => {
     mockFetch({ text: JSON.stringify([{ id: '1', name: 'Clippy' }]) })
     await expect(getPets()).resolves.toEqual([{ id: '1', name: 'Clippy' }])
-    expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets', undefined)
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets', {
+      headers: { 'X-Client-Id': TEST_KEY },
+    })
 
     mockFetch({ text: JSON.stringify([{ kind: 'pdf' }]) })
     await expect(getFoods()).resolves.toEqual([{ kind: 'pdf' }])
-    expect(globalThis.fetch).toHaveBeenCalledWith('/api/foods', undefined)
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/foods', {
+      headers: { 'X-Client-Id': TEST_KEY },
+    })
   })
 
-  it('creates and fetches a pet', async () => {
+  it('creates, fetches, and deletes a pet', async () => {
     mockFetch({ text: JSON.stringify({ id: 'abc', name: 'Clippy' }) })
     await expect(createPet('Clippy')).resolves.toEqual({ id: 'abc', name: 'Clippy' })
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Client-Id': TEST_KEY },
       body: JSON.stringify({ name: 'Clippy' }),
     })
 
     mockFetch({ text: JSON.stringify({ id: 'abc' }) })
     await expect(getPet('abc')).resolves.toEqual({ id: 'abc' })
-    expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc', undefined)
-  })
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc', {
+      headers: { 'X-Client-Id': TEST_KEY },
+    })
 
-  it('deletes a pet', async () => {
     mockFetch({ status: 204, text: '' })
     await expect(deletePet('abc')).resolves.toEqual({})
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc', {
       method: 'DELETE',
+      headers: { 'X-Client-Id': TEST_KEY },
     })
   })
 
@@ -51,7 +72,7 @@ describe('pets API client', () => {
     await performAction('abc', 'eat', 'notes.txt')
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc/actions/eat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Client-Id': TEST_KEY },
       body: JSON.stringify({ file: 'notes.txt' }),
     })
 
@@ -59,13 +80,14 @@ describe('pets API client', () => {
     await performAction('abc', 'play')
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc/actions/play', {
       method: 'POST',
+      headers: { 'X-Client-Id': TEST_KEY },
     })
 
     mockFetch({ text: JSON.stringify({ id: 'abc' }) })
     await performAction('abc', 'play', 'win')
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/pets/abc/actions/play', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Client-Id': TEST_KEY },
       body: JSON.stringify({ result: 'win' }),
     })
   })
