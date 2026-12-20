@@ -1,3 +1,65 @@
+const CLIENT_KEY_STORAGE = 'restagotchi_client_key'
+const KEY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const KEY_PATTERN = /^[A-Za-z0-9_-]{4,64}$/
+
+function generateClientKey() {
+  const bytes = new Uint8Array(8)
+  globalThis.crypto.getRandomValues(bytes)
+  const chars = Array.from(bytes, (b) => KEY_ALPHABET[b % KEY_ALPHABET.length])
+  return `CLIP-${chars.slice(0, 4).join('')}-${chars.slice(4, 8).join('')}`
+}
+
+function normalizeClientKey(rawKey) {
+  if (typeof rawKey !== 'string') return null
+  const clean = rawKey.trim().toUpperCase()
+  return KEY_PATTERN.test(clean) ? clean : null
+}
+
+function readUrlKey() {
+  const params = new URLSearchParams(window.location.search)
+  const candidate = normalizeClientKey(params.get('key'))
+  if (!candidate) return null
+  params.delete('key')
+  const query = params.toString()
+  const cleanUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+  window.history.replaceState({}, '', cleanUrl)
+  return candidate
+}
+
+export function getClientKey() {
+  const fromUrl = readUrlKey()
+  if (fromUrl) {
+    window.localStorage.setItem(CLIENT_KEY_STORAGE, fromUrl)
+    return fromUrl
+  }
+  const existing = normalizeClientKey(window.localStorage.getItem(CLIENT_KEY_STORAGE))
+  if (existing) {
+    return existing
+  }
+  const created = generateClientKey()
+  window.localStorage.setItem(CLIENT_KEY_STORAGE, created)
+  return created
+}
+
+export function setClientKey(rawKey) {
+  const normalized = normalizeClientKey(rawKey)
+  if (!normalized) {
+    throw new Error('Invalid sync key format')
+  }
+  window.localStorage.setItem(CLIENT_KEY_STORAGE, normalized)
+  return normalized
+}
+
+export function resetClientKey() {
+  const created = generateClientKey()
+  window.localStorage.setItem(CLIENT_KEY_STORAGE, created)
+  return created
+}
+
+export function getSyncLink() {
+  return `${window.location.origin}/?key=${encodeURIComponent(getClientKey())}`
+}
+
 async function parseJsonSafe(response) {
   const text = await response.text()
   if (!text) return {}
@@ -10,8 +72,16 @@ async function parseJsonSafe(response) {
 
 async function requestJson(url, options, fallbackError) {
   let response
+  const requestOptions = {
+    ...options,
+    headers: {
+      'X-Client-Id': getClientKey(),
+      ...(options?.headers || {}),
+    },
+  }
+
   try {
-    response = await fetch(url, options)
+    response = await fetch(url, requestOptions)
   } catch {
     throw new Error('Cannot reach the server. Is Flask running?')
   }

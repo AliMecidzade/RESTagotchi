@@ -7,12 +7,14 @@ from Database.database import SqlitePetRepository, default_db_path
 from domain import (
     Clock,
     FoodError,
+    InvalidOwnerIdError,
     InvalidPetNameError,
     Pet,
     PetDeadError,
     PetNotFoundError,
     PlayResultError,
     UnknownActionError,
+    normalize_owner_id,
 )
 from repository import JsonPetRepository, PetRepository
 from service import PetService
@@ -43,6 +45,10 @@ def default_repository() -> PetRepository:
     raise ValueError(f"Unknown RESTAGOTCHI_STORAGE '{storage}', use 'sqlite' or 'json'")
 
 
+def current_owner_id() -> str:
+    return normalize_owner_id(request.headers.get("X-Client-Id"))
+
+
 def pet_resource(pet: Pet) -> dict:
     data = pet.to_dict()
     data["stats"] = {key: round(value, 1) for key, value in data["stats"].items()}
@@ -61,6 +67,10 @@ def create_app(
     static_root = static_dir.resolve()
 
     api = Blueprint("api", __name__, url_prefix="/api")
+
+    @api.errorhandler(InvalidOwnerIdError)
+    def handle_invalid_owner_id(exc):
+        return jsonify({"error": str(exc)}), 400
 
     @api.get("")
     @api.get("/")
@@ -91,19 +101,21 @@ def create_app(
         if not isinstance(body, dict):
             body = {}
         try:
-            pet = service.create_pet(body.get("name", ""))
+            pet = service.create_pet(body.get("name", ""), owner_id=current_owner_id())
         except InvalidPetNameError as exc:
             return jsonify({"error": str(exc)}), 400
         return jsonify(pet_resource(pet)), 201
 
     @api.get("/pets")
     def list_pets():
-        return jsonify([pet_resource(pet) for pet in service.list_pets()])
+        return jsonify(
+            [pet_resource(pet) for pet in service.list_pets(owner_id=current_owner_id())]
+        )
 
     @api.get("/pets/<pet_id>")
     def get_pet(pet_id):
         try:
-            pet = service.get_pet(pet_id)
+            pet = service.get_pet(pet_id, owner_id=current_owner_id())
         except PetNotFoundError:
             return jsonify({"error": "Pet not found"}), 404
         return jsonify(pet_resource(pet))
@@ -111,7 +123,7 @@ def create_app(
     @api.delete("/pets/<pet_id>")
     def delete_pet(pet_id):
         try:
-            service.delete_pet(pet_id)
+            service.delete_pet(pet_id, owner_id=current_owner_id())
         except PetNotFoundError:
             return jsonify({"error": "Pet not found"}), 404
         return "", 204
@@ -127,6 +139,7 @@ def create_app(
                 action_name.strip().lower(),
                 filename=filename,
                 result=result,
+                owner_id=current_owner_id(),
             )
         except PetNotFoundError:
             return jsonify({"error": "Pet not found"}), 404

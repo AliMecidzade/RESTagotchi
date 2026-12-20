@@ -195,6 +195,51 @@
   height: 48px;
 }
 
+.sync-window {
+  width: 420px;
+  max-width: calc(100vw - 24px);
+  z-index: 28;
+}
+
+.sync-window__body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sync-window__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sync-window__input {
+  width: 100%;
+  height: 36px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.sync-window__row {
+  display: flex;
+  gap: 8px;
+}
+
+.sync-window__btn {
+  flex: 1;
+  height: 38px;
+  font-size: 14px;
+}
+
+.sync-window__error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--status-danger);
+}
+
 .games-window {
   width: 460px;
   max-width: calc(100vw - 24px);

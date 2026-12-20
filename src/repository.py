@@ -24,7 +24,7 @@ class PetRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def list_all(self) -> list[Pet]:
+    def list_all(self, owner_id: str | None = None) -> list[Pet]:
         raise NotImplementedError
 
     @abstractmethod
@@ -53,9 +53,11 @@ class JsonPetRepository(PetRepository):
         with self._lock:
             return self._read().get(pet_id)
 
-    def list_all(self) -> list[Pet]:
+    def list_all(self, owner_id: str | None = None) -> list[Pet]:
         with self._lock:
             pets = list(self._read().values())
+        if owner_id is not None:
+            pets = [pet for pet in pets if pet.owner_id == owner_id]
         pets.sort(key=lambda pet: (pet.created_at, pet.id))
         return pets
 

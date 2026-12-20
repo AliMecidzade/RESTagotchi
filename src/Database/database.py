@@ -24,6 +24,7 @@ SCHEMA_PATH = DIRECTORY / "schema.sql"
 REQUIRED_COLUMNS = frozenset(
     {
         "id",
+        "owner_id",
         "name",
         "happiness",
         "saturation",
@@ -38,14 +39,15 @@ REQUIRED_COLUMNS = frozenset(
 
 UPSERT_SQL = """
     INSERT INTO pets (
-        id, name, happiness, saturation, energy,
+        id, owner_id, name, happiness, saturation, energy,
         created_at, updated_at, is_alive, cause_of_death, died_at
     )
     VALUES (
-        :id, :name, :happiness, :saturation, :energy,
+        :id, :owner_id, :name, :happiness, :saturation, :energy,
         :created_at, :updated_at, :is_alive, :cause_of_death, :died_at
     )
     ON CONFLICT(id) DO UPDATE SET
+        owner_id       = excluded.owner_id,
         name           = excluded.name,
         happiness      = excluded.happiness,
         saturation     = excluded.saturation,
@@ -105,9 +107,15 @@ class SqlitePetRepository(PetRepository):
             ).fetchone()
         return row_to_pet(row) if row is not None else None
 
-    def list_all(self) -> list[Pet]:
+    def list_all(self, owner_id: str | None = None) -> list[Pet]:
         with closing(self._connect()) as connection:
-            rows = connection.execute("SELECT * FROM pets").fetchall()
+            if owner_id is None:
+                rows = connection.execute("SELECT * FROM pets").fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT * FROM pets WHERE owner_id = ?",
+                    (owner_id,),
+                ).fetchall()
         pets = [row_to_pet(row) for row in rows]
         # Same order as JsonPetRepository: compare real datetimes, not strings.
         pets.sort(key=lambda pet: (pet.created_at, pet.id))
@@ -141,18 +149,19 @@ class SqlitePetRepository(PetRepository):
                 return
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with closing(self._open()) as connection:
-                connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
                 columns = {
                     row["name"]
                     for row in connection.execute("PRAGMA table_info(pets)")
                 }
-            missing = REQUIRED_COLUMNS - columns
-            if missing:
-                raise IncompatibleSchemaError(
-                    f"{self.path} was created by an older schema "
-                    f"(missing columns: {', '.join(sorted(missing))}). "
-                    "Delete the file or migrate it."
-                )
+                if columns:
+                    missing = REQUIRED_COLUMNS - columns
+                    if missing:
+                        raise IncompatibleSchemaError(
+                            f"{self.path} was created by an older schema "
+                            f"(missing columns: {', '.join(sorted(missing))}). "
+                            "Delete the file or migrate it."
+                        )
+                connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
             self._schema_ready = True
 
 
@@ -160,6 +169,7 @@ def pet_to_row(pet: Pet) -> dict:
     data = pet.to_dict()
     return {
         "id": data["id"],
+        "owner_id": data["owner_id"],
         "name": data["name"],
         "happiness": data["stats"]["happiness"],
         "saturation": data["stats"]["saturation"],
@@ -176,6 +186,7 @@ def row_to_pet(row: sqlite3.Row) -> Pet:
     return Pet.from_dict(
         {
             "id": row["id"],
+            "owner_id": row["owner_id"],
             "name": row["name"],
             "stats": {
                 "happiness": row["happiness"],

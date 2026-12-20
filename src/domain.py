@@ -10,6 +10,8 @@ from datetime import UTC, datetime, timedelta
 STAT_MIN = 0.0
 STAT_MAX = 100.0
 MAX_NAME_LENGTH = 30
+DEFAULT_OWNER_ID = "public"
+MAX_OWNER_ID_LENGTH = 64
 
 # Saturation kills at 0, and that death is still hunger.
 # Energy kills at 0, and that death is still fatigue.
@@ -380,6 +382,7 @@ class Pet:
         is_alive: bool = True,
         cause_of_death: str | None = None,
         died_at: datetime | None = None,
+        owner_id: str = DEFAULT_OWNER_ID,
     ) -> None:
         self.id = pet_id
         self.name = name
@@ -390,15 +393,17 @@ class Pet:
         self.is_alive = is_alive
         self.cause_of_death = cause_of_death
         self.died_at = died_at
+        self.owner_id = normalize_owner_id(owner_id)
 
     @classmethod
-    def create(cls, name: str, now: datetime) -> Pet:
+    def create(cls, name: str, now: datetime, owner_id: str = DEFAULT_OWNER_ID) -> Pet:
         return cls(
             pet_id=uuid.uuid4().hex,
             name=normalize_name(name),
             stats=PetStats(),
             created_at=now,
             updated_at=now,
+            owner_id=owner_id,
         )
 
     def tick(self, now: datetime) -> None:
@@ -449,6 +454,7 @@ class Pet:
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "owner_id": self.owner_id,
             "name": self.name,
             "stats": self.stats.to_dict(),
             "created_at": self.created_at.isoformat(),
@@ -470,7 +476,23 @@ class Pet:
             is_alive=bool(data.get("is_alive", True)),
             cause_of_death=data.get("cause_of_death"),
             died_at=datetime.fromisoformat(died_at) if died_at else None,
+            owner_id=data.get("owner_id") or DEFAULT_OWNER_ID,
         )
+
+
+def normalize_owner_id(owner_id: str | None) -> str:
+    if owner_id is None:
+        return DEFAULT_OWNER_ID
+    if not isinstance(owner_id, str):
+        raise InvalidOwnerIdError("Client ID must be a string")
+    clean = owner_id.strip()
+    if not clean:
+        return DEFAULT_OWNER_ID
+    if len(clean) > MAX_OWNER_ID_LENGTH or not all(
+        ch.isascii() and (ch.isalnum() or ch in "-_") for ch in clean
+    ):
+        raise InvalidOwnerIdError("Invalid client ID format")
+    return clean
 
 
 def normalize_name(name: str) -> str:
@@ -492,6 +514,10 @@ def get_action(name: str) -> Action:
 
 
 class InvalidPetNameError(ValueError):
+    pass
+
+
+class InvalidOwnerIdError(ValueError):
     pass
 
 

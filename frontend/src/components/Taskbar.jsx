@@ -8,6 +8,7 @@ function Taskbar({
   onNewPetMode,
   onRefreshPet,
   onDeletePet,
+  onOpenSync,
   onSelectExistingPet,
 }) {
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false)
@@ -71,6 +72,18 @@ function Taskbar({
                 }}
               >
                 Refresh stats
+              </button>
+            )}
+            {onOpenSync && (
+              <button
+                type="button"
+                className="start-menu__item"
+                onClick={() => {
+                  setIsStartMenuOpen(false)
+                  onOpenSync()
+                }}
+              >
+                Sync Key...
               </button>
             )}
             {orderedPets.length > 0 && (
