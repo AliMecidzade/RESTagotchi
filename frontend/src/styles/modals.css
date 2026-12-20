@@ -277,6 +277,109 @@
   height: 38px;
 }
 
+/* ===== Cosmetics Costumes Modal ===== */
+.cosmetics-window {
+  width: 520px;
+  max-width: calc(100vw - 24px);
+  z-index: 20;
+}
+
+.cosmetics-window__body {
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cosmetics-window__hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cosmetics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cosmetic-card {
+  padding: 8px;
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
+  color: #000000;
+}
+
+.cosmetic-card:hover {
+  background: #d4d4d4;
+}
+
+.cosmetic-card--active {
+  background: var(--header-active);
+  color: #ffffff;
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+.cosmetic-card__preview {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--desktop-day);
+  border: 2px solid #000000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.cosmetic-card__layer {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cosmetic-card__layer--base {
+  z-index: 1;
+}
+
+.cosmetic-card__layer--behind {
+  z-index: 0;
+}
+
+.cosmetic-card__name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.cosmetic-card__desc {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.cosmetics-window__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cosmetics-window__btn {
+  width: 132px;
+  height: 38px;
+}
+
 /* ===== Sync Key Modal (Windows 95 Setup Wizard) ===== */
 .sync-window {
   width: 600px;
@@ -762,7 +865,25 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .wallpaper-window__btn {
+  .wallpaper-window__btn,
+  .cosmetics-window__btn {
     width: 100%;
+  }
+
+  .cosmetics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .cosmetic-card {
+    padding: 5px;
+  }
+
+  .cosmetic-card__name {
+    font-size: 11px;
+  }
+
+  .cosmetic-card__desc {
+    display: none;
   }
 }

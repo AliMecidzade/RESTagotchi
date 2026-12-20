@@ -12,6 +12,7 @@ import {
   resetClientKey,
   setClientKey,
 } from './api/pets'
+import CosmeticsModal from './components/CosmeticsModal'
 import CreatePetScreen from './components/CreatePetScreen'
 import DesktopIcons from './components/DesktopIcons'
 import FatalErrorModal from './components/FatalErrorModal'
@@ -24,6 +25,7 @@ import SyncKeyModal from './components/SyncKeyModal'
 import Taskbar from './components/Taskbar'
 import WallpaperModal from './components/WallpaperModal'
 import { useDraggable } from './hooks/useDraggable'
+import { COSMETIC_STORAGE_KEY, getCosmeticById } from './utils/cosmetics'
 import {
   DEATH_MESSAGES,
   FALLBACK_QUICK_FILES,
@@ -51,6 +53,7 @@ function App() {
   const [clientKey, setClientKeyState] = useState(() => getClientKey())
   const [isSyncOpen, setIsSyncOpen] = useState(false)
   const [isWallpaperOpen, setIsWallpaperOpen] = useState(false)
+  const [isCosmeticsOpen, setIsCosmeticsOpen] = useState(false)
   const [selectedFile, setSelectedFile] = useState('report_2026.pdf')
   const [cloudText, setCloudText] = useState('I am the one who knocks')
   const [petBounceKey, setPetBounceKey] = useState(0)
@@ -74,6 +77,14 @@ function App() {
     }
   })
 
+  const [cosmeticId, setCosmeticId] = useState(() => {
+    try {
+      return window.localStorage.getItem(COSMETIC_STORAGE_KEY) || 'none'
+    } catch {
+      return 'none'
+    }
+  })
+
   const isMutedRef = useRef(isMuted)
   useEffect(() => {
     isMutedRef.current = isMuted
@@ -86,6 +97,7 @@ function App() {
   const fatalDrag = useDraggable()
   const syncDrag = useDraggable()
   const wallpaperDrag = useDraggable()
+  const cosmeticsDrag = useDraggable()
 
   function syncPetInList(updatedPet) {
     setActivePet(updatedPet)
@@ -389,6 +401,29 @@ function App() {
     playWindowSound('close', isMuted)
   }
 
+  function handleSelectCosmetic(nextId) {
+    setCosmeticId(nextId)
+    try {
+      window.localStorage.setItem(COSMETIC_STORAGE_KEY, nextId)
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleOpenCosmetics() {
+    cosmeticsDrag.resetPosition()
+    setFrontWindow('cosmetics')
+    if (!isCosmeticsOpen) {
+      playWindowSound('open', isMuted)
+    }
+    setIsCosmeticsOpen(true)
+  }
+
+  function handleCloseCosmetics() {
+    setIsCosmeticsOpen(false)
+    playWindowSound('close', isMuted)
+  }
+
   function handleOpenGames() {
     if (showCreateScreen || !activePet?.is_alive || isSleeping) {
       setError('Extract or wake up a living Clippy first to play games!')
@@ -460,6 +495,7 @@ function App() {
   const isNight = !showCreateScreen && isSleeping && !isDead
 
   const activeWallpaper = getWallpaperById(wallpaperId)
+  const activeCosmetic = getCosmeticById(cosmeticId)
   const desktopStyle = activeWallpaper.image
     ? {
         backgroundImage: isNight
@@ -506,6 +542,7 @@ function App() {
     <DesktopIcons
       isMuted={isMuted}
       onOpenWallpapers={handleOpenWallpapers}
+      onOpenCosmetics={handleOpenCosmetics}
       onToggleMute={handleToggleMute}
     />
   )
@@ -561,6 +598,7 @@ function App() {
 
             <PetStage
               pet={activePet}
+              activeCosmetic={activeCosmetic}
               isSleeping={isSleeping}
               isDead={isDead}
               isFeedOpen={isFeedOpen}
@@ -677,6 +715,17 @@ function App() {
           onFocus={() => setFrontWindow('wallpaper')}
           onSelectWallpaper={handleSelectWallpaper}
           onClose={handleCloseWallpapers}
+        />
+      )}
+
+      {isCosmeticsOpen && (
+        <CosmeticsModal
+          selectedId={cosmeticId}
+          isFront={frontWindow === 'cosmetics'}
+          drag={cosmeticsDrag}
+          onFocus={() => setFrontWindow('cosmetics')}
+          onSelectCosmetic={handleSelectCosmetic}
+          onClose={handleCloseCosmetics}
         />
       )}
 

@@ -5,7 +5,7 @@
   align-items: center;
   justify-content: center;
   min-height: 440px;
-  gap: 6px;
+  gap: 44px;
 }
 
 .pet-arena--drop-active {
@@ -54,10 +54,22 @@
   opacity: 0.85;
 }
 
-.clippy-img {
+.clippy-figure {
   grid-area: 1 / 1;
   position: relative;
   z-index: 2;
+  display: grid;
+  place-items: center;
+}
+
+.clippy-figure--bounce {
+  animation: clippy-hop 0.35s ease;
+}
+
+.clippy-img,
+.clippy-cosmetic {
+  grid-area: 1 / 1;
+  position: relative;
   width: clamp(240px, 32vw, 450px);
   max-height: 48vh;
   height: auto;
@@ -66,8 +78,16 @@
   pointer-events: none;
 }
 
-.clippy-img--bounce {
-  animation: clippy-hop 0.35s ease;
+.clippy-img {
+  z-index: 1;
+}
+
+.clippy-cosmetic {
+  z-index: 2;
+}
+
+.clippy-cosmetic--behind {
+  z-index: 0;
 }
 
 @keyframes clippy-hop {
@@ -129,7 +149,7 @@
   .pet-arena {
     order: -1;
     min-height: auto;
-    gap: 6px;
+    gap: 22px;
   }
 
   .cloud-card {
@@ -146,7 +166,8 @@
     transform: translateY(6px);
   }
 
-  .clippy-img {
+  .clippy-img,
+  .clippy-cosmetic {
     width: min(175px, 44vw);
     max-height: 145px;
   }

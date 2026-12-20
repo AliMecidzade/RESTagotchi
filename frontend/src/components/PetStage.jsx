@@ -10,6 +10,7 @@ import listokBgImg from '../assets/listok.png'
 
 function PetStage({
   pet,
+  activeCosmetic,
   isSleeping,
   isDead,
   isFeedOpen,
@@ -46,11 +47,16 @@ function PetStage({
     }
   }
 
+  const useReplacementSprite = Boolean(!isDead && !isSleeping && activeCosmetic?.replaceSrc)
   let clippyImage = clippyAliveImg
+  let clippyImageStyle
   if (isDead) {
     clippyImage = clippyDeadImg
   } else if (isSleeping) {
     clippyImage = clippySleepImg
+  } else if (useReplacementSprite) {
+    clippyImage = activeCosmetic.replaceSrc
+    clippyImageStyle = activeCosmetic.replaceStyle
   }
 
   return (
@@ -72,12 +78,33 @@ function PetStage({
             aria-hidden="true"
             className="clippy-backdrop"
           />
-          <img
+          <div
             key={petBounceKey}
-            src={clippyImage}
-            alt={pet.name}
-            className={`clippy-img ${petBounceKey > 0 && !isDead ? 'clippy-img--bounce' : ''}`}
-          />
+            className={`clippy-figure ${
+              petBounceKey > 0 && !isDead ? 'clippy-figure--bounce' : ''
+            }`}
+          >
+            <img
+              src={clippyImage}
+              alt={pet.name}
+              className="clippy-img"
+              style={clippyImageStyle}
+            />
+            {!isSleeping &&
+              !useReplacementSprite &&
+              activeCosmetic?.layers?.map((layer) => (
+                <img
+                  key={layer.id}
+                  src={layer.src}
+                  alt=""
+                  aria-hidden="true"
+                  className={`clippy-cosmetic ${
+                    layer.behind ? 'clippy-cosmetic--behind' : ''
+                  }`}
+                  style={layer.style}
+                />
+              ))}
+          </div>
         </div>
       </div>
 
