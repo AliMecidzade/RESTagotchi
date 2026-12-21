@@ -29,6 +29,8 @@ export default defineConfig({
         'src/components/GamesModal.jsx',
         'src/components/PetStage.jsx',
         'src/components/PongModal.jsx',
+        'src/components/GameWindow.jsx',
+        'src/components/BoardModal.jsx',
       ],
     },
   },

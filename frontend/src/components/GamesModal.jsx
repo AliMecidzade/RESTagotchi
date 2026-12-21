@@ -1,9 +1,23 @@
+import { GOAL } from '../utils/cacheDrop'
+
 const GAMES = [
   {
     id: 'pong',
     executable: 'Clippy_Pong.exe',
     icon: '🏓',
     getDescription: (petName) => `Classic Pong vs ${petName} • First to 3 wins`,
+  },
+  {
+    id: 'mines',
+    executable: 'Minesweeper.exe',
+    icon: '\u2691',
+    getDescription: () => 'Find 10 mines on a 9 x 9 grid',
+  },
+  {
+    id: 'cache',
+    executable: 'Cache_Drop.exe',
+    icon: '\uD83D\uDCBE',
+    getDescription: () => `Stack files and clear ${GOAL} rows`,
   },
 ]
 
