@@ -404,20 +404,19 @@
 .sync-wizard__art {
   background: var(--desktop-day);
   border: 2px solid #000000;
-  box-shadow:
-    inset 2px 2px 0px #004e4e,
-    inset -2px -2px 0px #4ca6a6;
-  padding: 10px;
+  overflow: hidden;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
 }
 
-.sync-wizard__svg {
+.sync-wizard__img {
   width: 100%;
-  height: auto;
-  max-height: 264px;
+  height: 100%;
+  max-height: 280px;
+  object-fit: cover;
   display: block;
+  image-rendering: pixelated;
 }
 
 .sync-wizard__content {
@@ -614,7 +613,7 @@
 .pong-scoreboard {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   padding: 6px 8px;
   background: var(--surface-window);
@@ -625,33 +624,40 @@
   font-family: var(--font-pixel);
   font-size: 16px;
   font-weight: 700;
-  position: relative;
 }
 
 .pong-scoreboard__box {
+  min-width: 0;
   padding: 3px 10px;
   background: var(--surface-tip);
   border: 2px solid #000000;
   box-shadow:
     2px 2px 0px #808080 inset,
     -2px -2px 0px #ffffff inset;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pong-scoreboard__side--player {
+  flex-shrink: 0;
   color: var(--header-active);
 }
 
 .pong-scoreboard__side--bot {
+  flex: 0 1 auto;
+  max-width: 240px;
   color: #5c3a00;
 }
 
 .pong-scoreboard__mid {
+  flex-shrink: 0;
   color: #000000;
 }
 
 .pong-scoreboard__goal {
-  position: absolute;
-  right: 10px;
+  margin-left: auto;
+  flex-shrink: 0;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -792,8 +798,13 @@
   }
 
   .pong-scoreboard {
+    justify-content: center;
     font-size: 14px;
     padding: 6px 8px;
+  }
+
+  .pong-scoreboard__side--bot {
+    max-width: 170px;
   }
 
   .pong-scoreboard__goal {

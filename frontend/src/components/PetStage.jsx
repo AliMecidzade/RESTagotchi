@@ -59,6 +59,13 @@ function PetStage({
     clippyImageStyle = activeCosmetic.replaceStyle
   }
 
+  const bounceClass =
+    petBounceKey > 0 && !isDead
+      ? petBounceKey % 2 === 1
+        ? 'clippy-figure--bounce-a'
+        : 'clippy-figure--bounce-b'
+      : ''
+
   return (
     <>
       <div
@@ -78,12 +85,7 @@ function PetStage({
             aria-hidden="true"
             className="clippy-backdrop"
           />
-          <div
-            key={petBounceKey}
-            className={`clippy-figure ${
-              petBounceKey > 0 && !isDead ? 'clippy-figure--bounce' : ''
-            }`}
-          >
+          <div className={`clippy-figure ${bounceClass}`}>
             <img
               src={clippyImage}
               alt={pet.name}

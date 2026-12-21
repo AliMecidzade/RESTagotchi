@@ -24,6 +24,10 @@
   --font-mono: 'Roboto Mono', monospace;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html,
 body,
 #root {
