@@ -93,7 +93,7 @@ npm run build
 
 ## CI/CD, Deployment & Monitoring
 
-- **CI (`ci.yml`)**: Runs on push/PR to `main` — checks `ruff`, `pytest --cov=src --cov-fail-under=90`, ESLint, Vitest coverage, and Vite build.
+- **CI (`ci.yml`)**: Runs on push/PR to `main` — checks `ruff`, `pytest --cov=src --cov-fail-under=90`, ESLint, Vitest with 90% statement/branch/function/line coverage thresholds, and Vite build.
 - **CD (`cd.yml`)**: Triggered via `workflow_run` only after `Python CI` succeeds on `main` — builds and pushes the full-stack Docker image to `ghcr.io/alimecidzade/restagotchi`.
 - **Hosting (Render)**: Auto-deploys from `main` using the root `Dockerfile`. Render's free tier uses ephemeral disk storage, so SQLite data resets on container restarts/redeploys.
 - **Monitoring (UptimeRobot)**: External HTTP checks against `/` (frontend) and/or `/api/health` (API + storage).
