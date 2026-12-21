@@ -42,7 +42,7 @@ def test_list_actions_returns_all_available_actions(client):
     response = client.get("/api/actions")
     assert response.status_code == 200
     actions = response.get_json()
-    assert [a["name"] for a in actions] == ["eat", "play", "sleep", "pet"]
+    assert [a["name"] for a in actions] == ["eat", "play", "sleep", "wake", "pet"]
     eat_action = next(a for a in actions if a["name"] == "eat")
     assert "description" in eat_action
 

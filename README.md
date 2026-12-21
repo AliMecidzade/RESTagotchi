@@ -20,13 +20,13 @@ All API routes are served under `/api`.
 |---|---|---|
 | `GET` | `/api` | API readiness message |
 | `GET` | `/api/health` | O(1) storage healthcheck (`{"status": "ok"}`) |
-| `GET` | `/api/actions` | List available pet actions (`eat`, `play`, `sleep`, `pet`) |
+| `GET` | `/api/actions` | List available pet actions (`eat`, `play`, `sleep`, `wake`, `pet`) |
 | `GET` | `/api/foods` | List supported file types and their stat effects |
 | `GET` | `/api/pets` | List all pets (ticks elapsed time) |
 | `POST` | `/api/pets` | Create a pet (`{"name": "Clippy"}`) |
 | `GET` | `/api/pets/<pet_id>` | Get one pet (ticks elapsed time) |
 | `DELETE` | `/api/pets/<pet_id>` | Delete a pet (`204 No Content`) |
-| `POST` | `/api/pets/<pet_id>/actions/<action_name>` | Perform `eat` (`{"file": "report.pdf"}`), `play`, `sleep`, or `pet` |
+| `POST` | `/api/pets/<pet_id>/actions/<action_name>` | Perform `eat` (`{"file": "report.pdf"}`), `play`, `sleep`, `wake`, or `pet` |
 
 ## Configuration
 
@@ -113,3 +113,11 @@ npm run build
 ## Design
 
 - Figma: *(add link here)*
+
+## Sleep and saturation
+
+Set `RESTAGOTCHI_SLEEP_DURATION_SECONDS` before starting the server (default 3600, use 60 for a quick test). Existing sleep sessions keep their original end time.
+
+POST `/api/pets/<pet_id>/actions/sleep` to start and POST `/api/pets/<pet_id>/actions/wake` to wake early. The server computes progress from stored UTC timestamps on each request, including after a restart. Pet responses include `is_sleeping` and `sleep_remaining_seconds`.
+
+Sleep restores the missing energy linearly, pauses happiness loss and costs 12 saturation over a full session. Waking early keeps proportional recovery and cost. Hunger can still kill a sleeping pet. While awake, a full saturation bar lasts 120 minutes without other actions. Happiness and energy still decay independently.

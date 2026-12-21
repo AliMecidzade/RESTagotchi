@@ -30,6 +30,11 @@ CREATE TABLE IF NOT EXISTS pets (
     cause_of_death  TEXT
         CHECK (cause_of_death IN ('hunger', 'fatigue', 'boredom')),
     died_at         TEXT,
+    sleep_started_at TEXT,
+    sleep_ends_at TEXT,
+    sleep_initial_energy REAL,
+    sleep_initial_saturation REAL,
+
 
     -- A living pet has no death details; a dead pet has both.
     CHECK (

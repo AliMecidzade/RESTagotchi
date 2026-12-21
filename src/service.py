@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import threading
 
 from domain import (
     ACTIONS,
     DEFAULT_OWNER_ID,
+    DEFAULT_SLEEP_SECONDS,
     FOOD_CATALOG,
     MAX_PETS_PER_OWNER,
     Clock,
@@ -25,6 +27,11 @@ from repository import PetRepository
 
 class PetService:
     def __init__(self, repository: PetRepository, clock: Clock | None = None) -> None:
+        self.sleep_seconds = int(
+            os.getenv("RESTAGOTCHI_SLEEP_DURATION_SECONDS", DEFAULT_SLEEP_SECONDS)
+        )
+        if self.sleep_seconds <= 0:
+            raise ValueError("Invalid RESTAGOTCHI_SLEEP_DURATION_SECONDS")
         self.repository = repository
         self.clock = clock or Clock()
         self._lock = threading.Lock()
@@ -76,7 +83,7 @@ class PetService:
             else:
                 action = get_action(action_name)
             try:
-                pet.perform(action, self.clock.now())
+                pet.perform(action, self.clock.now(), self.sleep_seconds)
             except PetDeadError:
                 self.repository.save(pet)
                 raise

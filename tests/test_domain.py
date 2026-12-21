@@ -66,7 +66,7 @@ def test_time_decay_calculates_exact_seconds_until_death():
     stats = PetStats(happiness=80, saturation=10, energy=80)
     seconds, cause = decay.time_until_death(stats)
     assert cause == "hunger"
-    assert seconds == 300.0
+    assert seconds == 720.0
 
 
 def test_eat_action_serializes_to_dict():

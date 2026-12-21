@@ -17,6 +17,7 @@ from domain import (
     PetLimitReachedError,
     PetNotFoundError,
     PlayResultError,
+    SleepStateError,
     UnknownActionError,
     normalize_owner_id,
 )
@@ -85,6 +86,10 @@ def client_ip() -> str:
 def pet_resource(pet: Pet) -> dict:
     data = pet.to_dict()
     data.pop("owner_id", None)
+    data["is_sleeping"] = pet.sleep is not None
+    data["sleep_remaining_seconds"] = (
+        (pet.sleep.ends_at - pet.updated_at).total_seconds() if pet.sleep else 0
+    )
     data["stats"] = {key: round(value, 1) for key, value in data["stats"].items()}
     return data
 
@@ -218,6 +223,8 @@ def create_app(
                     "pet": pet_resource(exc.pet),
                 }
             ), 409
+        except SleepStateError as exc:
+            return jsonify({"error": str(exc)}), 409
         except UnknownActionError:
             return jsonify({"error": "Unknown action"}), 400
         except (FoodError, PlayResultError) as exc:
