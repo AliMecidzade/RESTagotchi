@@ -24,6 +24,7 @@ SCHEMA_PATH = DIRECTORY / "schema.sql"
 REQUIRED_COLUMNS = frozenset(
     {
         "id",
+        "owner_id",
         "name",
         "happiness",
         "saturation",
@@ -36,16 +37,26 @@ REQUIRED_COLUMNS = frozenset(
     }
 )
 
+SLEEP_COLUMNS = {
+    "sleep_started_at": "TEXT",
+    "sleep_ends_at": "TEXT",
+    "sleep_initial_energy": "REAL",
+    "sleep_initial_saturation": "REAL",
+}
+
 UPSERT_SQL = """
     INSERT INTO pets (
-        id, name, happiness, saturation, energy,
-        created_at, updated_at, is_alive, cause_of_death, died_at
+        id, owner_id, name, happiness, saturation, energy,
+        created_at, updated_at, is_alive, cause_of_death, died_at,
+        sleep_started_at, sleep_ends_at, sleep_initial_energy, sleep_initial_saturation
     )
     VALUES (
-        :id, :name, :happiness, :saturation, :energy,
-        :created_at, :updated_at, :is_alive, :cause_of_death, :died_at
+        :id, :owner_id, :name, :happiness, :saturation, :energy,
+        :created_at, :updated_at, :is_alive, :cause_of_death, :died_at,
+        :sleep_started_at, :sleep_ends_at, :sleep_initial_energy, :sleep_initial_saturation
     )
     ON CONFLICT(id) DO UPDATE SET
+        owner_id       = excluded.owner_id,
         name           = excluded.name,
         happiness      = excluded.happiness,
         saturation     = excluded.saturation,
@@ -54,7 +65,11 @@ UPSERT_SQL = """
         updated_at     = excluded.updated_at,
         is_alive       = excluded.is_alive,
         cause_of_death = excluded.cause_of_death,
-        died_at        = excluded.died_at
+        died_at        = excluded.died_at,
+        sleep_started_at = excluded.sleep_started_at,
+        sleep_ends_at = excluded.sleep_ends_at,
+        sleep_initial_energy = excluded.sleep_initial_energy,
+        sleep_initial_saturation = excluded.sleep_initial_saturation
 """
 
 
@@ -105,15 +120,19 @@ class SqlitePetRepository(PetRepository):
             ).fetchone()
         return row_to_pet(row) if row is not None else None
 
-    def list_all(self) -> list[Pet]:
+    def list_all(self, owner_id: str | None = None) -> list[Pet]:
         with closing(self._connect()) as connection:
-            rows = connection.execute("SELECT * FROM pets").fetchall()
+            if owner_id is None:
+                rows = connection.execute("SELECT * FROM pets").fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT * FROM pets WHERE owner_id = ?",
+                    (owner_id,),
+                ).fetchall()
         pets = [row_to_pet(row) for row in rows]
         # Same order as JsonPetRepository: compare real datetimes, not strings.
         pets.sort(key=lambda pet: (pet.created_at, pet.id))
         return pets
-
-    # Extra operation, not part of the interface yet.
 
     def delete(self, pet_id: str) -> bool:
         with closing(self._connect()) as connection, connection:
@@ -123,6 +142,10 @@ class SqlitePetRepository(PetRepository):
             )
         return cursor.rowcount > 0
 
+    def ping(self) -> None:
+        with closing(self._connect()) as connection:
+            connection.execute("SELECT 1").fetchone()
+
     # Internals
 
     def _connect(self) -> sqlite3.Connection:
@@ -131,6 +154,7 @@ class SqlitePetRepository(PetRepository):
 
     def _open(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.path, timeout=10)
+        connection.execute("PRAGMA journal_mode=WAL")
         connection.row_factory = sqlite3.Row
         return connection
 
@@ -142,25 +166,35 @@ class SqlitePetRepository(PetRepository):
                 return
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with closing(self._open()) as connection:
-                connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+                connection.execute("BEGIN IMMEDIATE")
                 columns = {
                     row["name"]
                     for row in connection.execute("PRAGMA table_info(pets)")
                 }
-            missing = REQUIRED_COLUMNS - columns
-            if missing:
-                raise IncompatibleSchemaError(
-                    f"{self.path} was created by an older schema "
-                    f"(missing columns: {', '.join(sorted(missing))}). "
-                    "Delete the file or migrate it."
-                )
+                if columns:
+                    missing = REQUIRED_COLUMNS - columns
+                    if missing:
+                        raise IncompatibleSchemaError(
+                            f"{self.path} was created by an older schema "
+                            f"(missing columns: {', '.join(sorted(missing))}). "
+                            "Delete the file or migrate it."
+                        )
+                    for name, kind in SLEEP_COLUMNS.items():
+                        if name not in columns:
+                            connection.execute(
+                                f"ALTER TABLE pets ADD COLUMN {name} {kind}"
+                            )
+                connection.commit()
+                connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
             self._schema_ready = True
 
 
 def pet_to_row(pet: Pet) -> dict:
     data = pet.to_dict()
     return {
+        **{key: data[key] for key in SLEEP_COLUMNS},
         "id": data["id"],
+        "owner_id": data["owner_id"],
         "name": data["name"],
         "happiness": data["stats"]["happiness"],
         "saturation": data["stats"]["saturation"],
@@ -176,7 +210,9 @@ def pet_to_row(pet: Pet) -> dict:
 def row_to_pet(row: sqlite3.Row) -> Pet:
     return Pet.from_dict(
         {
+            **{key: row[key] for key in SLEEP_COLUMNS},
             "id": row["id"],
+            "owner_id": row["owner_id"],
             "name": row["name"],
             "stats": {
                 "happiness": row["happiness"],

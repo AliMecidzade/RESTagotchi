@@ -2,16 +2,20 @@
   position: relative;
   width: 100%;
   min-height: 100vh;
-  background: var(--desktop-day);
+  background-color: var(--desktop-day);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   transition: background-color 0.25s ease;
+  cursor: url('../assets/icons/cursor.png') 1 2, auto;
 }
 
 .desktop--night {
-  background: var(--desktop-night);
+  background-color: var(--desktop-night);
 }
 
 .desktop-stage {
@@ -35,11 +39,82 @@
 
 .main-layout {
   display: grid;
-  grid-template-columns: 380px 1fr;
+  grid-template-columns: 104px 380px 1fr;
   grid-template-rows: 1fr auto;
-  gap: 24px;
+  gap: 20px;
   align-items: center;
   flex: 1;
+}
+
+/* ===== Desktop Left-Top Icons Column ===== */
+.desktop-icons {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  z-index: 4;
+}
+
+.desktop-icon-btn {
+  width: 96px;
+  padding: 6px 4px;
+  background: transparent;
+  border: 2px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
+}
+
+.desktop-icon-btn:hover {
+  background: rgba(0, 0, 128, 0.35);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.desktop-icon-btn__img-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop-icon-btn__img-wrap--muted .desktop-icon-btn__img {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.desktop-icon-btn__img-wrap--muted::after {
+  content: '';
+  position: absolute;
+  width: 40px;
+  height: 4px;
+  background: #cc0000;
+  transform: rotate(-45deg);
+  pointer-events: none;
+}
+
+.desktop-icon-btn__img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.desktop-icon-btn__label {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow:
+    1px 1px 0 #000000,
+    -1px -1px 0 #000000,
+    1px -1px 0 #000000,
+    -1px 1px 0 #000000,
+    2px 2px 0 #000000;
 }
 
 @media (max-width: 1100px) {
@@ -49,8 +124,26 @@
   }
 
   .main-layout {
-    grid-template-columns: 330px 1fr;
-    gap: 18px;
+    grid-template-columns: 90px 330px 1fr;
+    gap: 16px;
+  }
+
+  .desktop-icon-btn {
+    width: 84px;
+  }
+
+  .desktop-icon-btn__img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .desktop-icon-btn__img-wrap--muted::after {
+    width: 34px;
+    height: 3px;
+  }
+
+  .desktop-icon-btn__label {
+    font-size: 12px;
   }
 }
 
@@ -68,5 +161,34 @@
   .main-layout {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+
+  .desktop-icons {
+    order: -2;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .desktop-icon-btn {
+    width: auto;
+    min-width: 72px;
+    padding: 4px 6px;
+  }
+
+  .desktop-icon-btn__img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .desktop-icon-btn__img-wrap--muted::after {
+    width: 28px;
+    height: 3px;
+  }
+
+  .desktop-icon-btn__label {
+    font-size: 11px;
   }
 }

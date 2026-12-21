@@ -10,6 +10,14 @@ from datetime import UTC, datetime, timedelta
 STAT_MIN = 0.0
 STAT_MAX = 100.0
 MAX_NAME_LENGTH = 30
+MAX_FILENAME_LENGTH = 128
+DEFAULT_OWNER_ID = "public"
+MIN_OWNER_ID_LENGTH = 8
+MAX_OWNER_ID_LENGTH = 64
+MAX_PETS_PER_OWNER = 20
+SATURATION_DEPLETION_MINUTES = 120
+SLEEP_SATURATION_COST = 12
+DEFAULT_SLEEP_SECONDS = 3600
 
 # Saturation kills at 0, and that death is still hunger.
 # Energy kills at 0, and that death is still fatigue.
@@ -106,12 +114,14 @@ def death_cause(stats: PetStats) -> str | None:
 class TimeDecay:
     """How stats drift on their own while the pet is left alone.
 
-    Each real minute: happiness -1, saturation -2, energy -1.
+    Full saturation lasts two hours of awake time.
     Time keeps passing while the server is off; the clock starts at updated_at.
     Drift stops at the moment a stat becomes fatal.
     """
 
-    per_minute = Effect(happiness=-1.0, saturation=-2.0, energy=-1.0)
+    per_minute = Effect(
+        happiness=-1.0, saturation=-STAT_MAX / SATURATION_DEPLETION_MINUTES, energy=-1.0
+    )
 
     def apply(self, stats: PetStats, elapsed_seconds: float) -> None:
         if elapsed_seconds <= 0:
@@ -195,20 +205,20 @@ class Food:
 
 # Light files barely help. Office documents are a real meal. An archive is a feast.
 FOOD_CATALOG: tuple[Food, ...] = (
-    Food("image", "Image", ("png", "jpg", "jpeg", "gif", "webp"), 8, happiness=18, energy=-1),
-    Food("text", "Text file", ("txt",), 10, happiness=3, energy=-1),
-    Food("markdown", "Markdown note", ("md",), 14, happiness=5, energy=-1),
+    Food("image", "Image", ("png", "jpg", "jpeg", "gif", "webp"), 8, happiness=6, energy=-1),
+    Food("text", "Text file", ("txt",), 10, happiness=2, energy=-1),
+    Food("markdown", "Markdown note", ("md",), 14, happiness=3, energy=-1),
     Food("program", "Program", ("exe",), 15, happiness=-12, energy=-16),
-    Food("json", "JSON file", ("json",), 18, happiness=4, energy=-2),
+    Food("json", "JSON file", ("json",), 18, happiness=3, energy=-2),
     Food("csv", "CSV table", ("csv",), 20, happiness=3, energy=-2),
-    Food("html", "Web page", ("html", "htm"), 22, happiness=7, energy=-2),
-    Food("javascript", "JavaScript file", ("js",), 24, happiness=8, energy=-3),
-    Food("python", "Python script", ("py",), 26, happiness=9, energy=-3),
-    Food("presentation", "PowerPoint deck", ("ppt", "pptx"), 34, happiness=16, energy=-5),
-    Food("word", "Word document", ("doc", "docx"), 40, happiness=12, energy=-4),
-    Food("pdf", "PDF", ("pdf",), 44, happiness=6, energy=-8),
-    Food("spreadsheet", "Excel workbook", ("xls", "xlsx"), 50, happiness=8, energy=-6),
-    Food("archive", "Archive", ("zip", "rar", "7z"), 62, happiness=4, energy=-14),
+    Food("html", "Web page", ("html", "htm"), 22, happiness=4, energy=-2),
+    Food("javascript", "JavaScript file", ("js",), 24, happiness=4, energy=-3),
+    Food("python", "Python script", ("py",), 26, happiness=5, energy=-3),
+    Food("presentation", "PowerPoint deck", ("ppt", "pptx"), 34, happiness=7, energy=-5),
+    Food("word", "Word document", ("doc", "docx"), 40, happiness=6, energy=-6),
+    Food("pdf", "PDF", ("pdf",), 44, happiness=5, energy=-7),
+    Food("spreadsheet", "Excel workbook", ("xls", "xlsx"), 50, happiness=5, energy=-9),
+    Food("archive", "Archive", ("zip", "rar", "7z"), 62, happiness=3, energy=-12),
 )
 
 FOOD_BY_EXTENSION: dict[str, Food] = {
@@ -244,7 +254,7 @@ def resolve_food(filename: str) -> Food:
 
 
 class Action(ABC):
-    """An instant action performed on a pet."""
+    """An action performed on a pet."""
 
     name: str
     label: str
@@ -309,6 +319,8 @@ class EatAction(Action):
 def eat_file(filename: str | None) -> EatAction:
     if filename is None or (isinstance(filename, str) and not filename.strip()):
         raise FoodError("Choose a file to feed Clippy")
+    if isinstance(filename, str) and len(filename.strip()) > MAX_FILENAME_LENGTH:
+        raise FoodError("File name is too long")
     food = resolve_food(filename)
     display_name = filename.strip() if isinstance(filename, str) else filename
     return EatAction(food, display_name)
@@ -319,7 +331,24 @@ class PlayAction(Action):
 
     name = "play"
     label = "Have fun"
-    effect = Effect(happiness=25, saturation=-15, energy=-20)
+    effect = Effect(happiness=25, saturation=-10, energy=-12)
+
+    def __init__(self, result: str | None = None) -> None:
+        if result == "win":
+            self.effect = Effect(happiness=30, saturation=-10, energy=-12)
+        elif result == "lose":
+            self.effect = Effect(happiness=12, saturation=-10, energy=-12)
+
+
+def play_action(result: str | None = None) -> PlayAction:
+    if result is None:
+        return PlayAction()
+    if not isinstance(result, str):
+        raise PlayResultError("Game result must be 'win' or 'lose'")
+    token = result.strip().lower()
+    if token in ("win", "lose"):
+        return PlayAction(token)
+    raise PlayResultError("Game result must be 'win' or 'lose'")
 
 
 class SleepAction(Action):
@@ -327,19 +356,47 @@ class SleepAction(Action):
 
     name = "sleep"
     label = "Sleep"
-    effect = Effect(happiness=5, saturation=-10, energy=50)
+    effect = Effect()
+
+
+class WakeAction(Action):
+    name = "wake"
+    label = "Wake up"
+    effect = Effect()
+
+
+class SleepStateError(RuntimeError):
+    pass
+
+
+class PetAction(Action):
+    """Pet Clippy: a gentle interaction that boosts happiness."""
+
+    name = "pet"
+    label = "Pet"
+    effect = Effect(happiness=3, saturation=0, energy=-1)
 
 
 ACTIONS: dict[str, Action] = {
     EatAction.name: EatAction(),
     PlayAction.name: PlayAction(),
     SleepAction.name: SleepAction(),
+    WakeAction.name: WakeAction(),
+    PetAction.name: PetAction(),
 }
 
 
 class Clock:
     def now(self) -> datetime:
         return datetime.now(UTC)
+
+
+@dataclass(frozen=True)
+class SleepSession:
+    started_at: datetime
+    ends_at: datetime
+    initial_energy: float
+    initial_saturation: float
 
 
 class Pet:
@@ -354,7 +411,10 @@ class Pet:
         is_alive: bool = True,
         cause_of_death: str | None = None,
         died_at: datetime | None = None,
+        sleep: SleepSession | None = None,
+        owner_id: str = DEFAULT_OWNER_ID,
     ) -> None:
+        self.sleep = sleep
         self.id = pet_id
         self.name = name
         self.stats = stats
@@ -364,23 +424,52 @@ class Pet:
         self.is_alive = is_alive
         self.cause_of_death = cause_of_death
         self.died_at = died_at
+        self.owner_id = normalize_owner_id(owner_id)
 
     @classmethod
-    def create(cls, name: str, now: datetime) -> Pet:
+    def create(cls, name: str, now: datetime, owner_id: str = DEFAULT_OWNER_ID) -> Pet:
         return cls(
             pet_id=uuid.uuid4().hex,
             name=normalize_name(name),
             stats=PetStats(),
             created_at=now,
             updated_at=now,
+            owner_id=owner_id,
         )
+
+    def _tick_sleep(self, now: datetime) -> None:
+        sleep = self.sleep
+        duration = sleep.ends_at - sleep.started_at
+        # Stop at starvation even when the next request arrives hours later.
+        hunger_fraction = sleep.initial_saturation / SLEEP_SATURATION_COST
+        starves = (
+            hunger_fraction <= 1
+            and now >= sleep.started_at + duration * hunger_fraction
+        )
+        end = min(now, sleep.ends_at)
+        progress = hunger_fraction if starves else (end - sleep.started_at) / duration
+        self.stats.energy = (
+            sleep.initial_energy + (STAT_MAX - sleep.initial_energy) * progress
+        )
+        self.stats.saturation = (
+            sleep.initial_saturation - SLEEP_SATURATION_COST * progress
+        )
+        self.updated_at = end
+        if starves:
+            self.die(CAUSE_HUNGER, sleep.started_at + duration * hunger_fraction)
+        elif end == sleep.ends_at:
+            self.sleep = None
 
     def tick(self, now: datetime) -> None:
         if not self.is_alive:
             return
-        elapsed = (now - self.updated_at).total_seconds()
-        if elapsed < 0:
+        if now < self.updated_at:
             return
+        if self.sleep:
+            self._tick_sleep(now)
+            if self.sleep or not self.is_alive:
+                return
+        elapsed = (now - self.updated_at).total_seconds()
         until_death = self.decay.time_until_death(self.stats)
         if until_death is not None:
             seconds, cause = until_death
@@ -396,11 +485,25 @@ class Pet:
         if cause is not None:
             self.die(cause, now)
 
-    def perform(self, action: Action, now: datetime) -> None:
+    def perform(
+        self, action: Action, now: datetime, sleep_seconds: int = DEFAULT_SLEEP_SECONDS
+    ) -> None:
         self.tick(now)
         if not self.is_alive:
             raise PetDeadError(self)
-        action.apply(self.stats)
+        if isinstance(action, WakeAction):
+            self.sleep = None  # Safe even if automatic wake just occurred.
+        elif self.sleep:
+            raise SleepStateError("Wake your pet first")
+        elif isinstance(action, SleepAction):
+            self.sleep = SleepSession(
+                now,
+                now + timedelta(seconds=sleep_seconds),
+                self.stats.energy,
+                self.stats.saturation,
+            )
+        else:
+            action.apply(self.stats)
         self.updated_at = now
         cause = death_cause(self.stats)
         if cause is not None:
@@ -415,6 +518,7 @@ class Pet:
             self.stats.energy = STAT_MIN
         elif cause == CAUSE_BOREDOM:
             self.stats.happiness = STAT_MIN
+        self.sleep = None
         self.is_alive = False
         self.cause_of_death = cause
         self.died_at = when
@@ -423,6 +527,15 @@ class Pet:
     def to_dict(self) -> dict:
         return {
             "id": self.id,
+            "sleep_started_at": self.sleep.started_at.isoformat()
+            if self.sleep
+            else None,
+            "sleep_ends_at": self.sleep.ends_at.isoformat() if self.sleep else None,
+            "sleep_initial_energy": self.sleep.initial_energy if self.sleep else None,
+            "sleep_initial_saturation": self.sleep.initial_saturation
+            if self.sleep
+            else None,
+            "owner_id": self.owner_id,
             "name": self.name,
             "stats": self.stats.to_dict(),
             "created_at": self.created_at.isoformat(),
@@ -435,7 +548,16 @@ class Pet:
     @classmethod
     def from_dict(cls, data: dict) -> Pet:
         died_at = data.get("died_at")
+        sleep = None
+        if data.get("sleep_started_at"):
+            sleep = SleepSession(
+                datetime.fromisoformat(data["sleep_started_at"]),
+                datetime.fromisoformat(data["sleep_ends_at"]),
+                data["sleep_initial_energy"],
+                data["sleep_initial_saturation"],
+            )
         return cls(
+            sleep=sleep,
             pet_id=str(data["id"]),
             name=str(data["name"]),
             stats=PetStats.from_dict(data["stats"]),
@@ -444,7 +566,25 @@ class Pet:
             is_alive=bool(data.get("is_alive", True)),
             cause_of_death=data.get("cause_of_death"),
             died_at=datetime.fromisoformat(died_at) if died_at else None,
+            owner_id=data.get("owner_id") or DEFAULT_OWNER_ID,
         )
+
+
+def normalize_owner_id(owner_id: str | None) -> str:
+    if owner_id is None:
+        return DEFAULT_OWNER_ID
+    if not isinstance(owner_id, str):
+        raise InvalidOwnerIdError("Client ID must be a string")
+    clean = owner_id.strip()
+    if not clean:
+        return DEFAULT_OWNER_ID
+    if clean != DEFAULT_OWNER_ID and len(clean) < MIN_OWNER_ID_LENGTH:
+        raise InvalidOwnerIdError("Client ID must be at least 8 characters")
+    if len(clean) > MAX_OWNER_ID_LENGTH or not all(
+        ch.isascii() and (ch.isalnum() or ch in "-_") for ch in clean
+    ):
+        raise InvalidOwnerIdError("Invalid client ID format")
+    return clean
 
 
 def normalize_name(name: str) -> str:
@@ -469,8 +609,20 @@ class InvalidPetNameError(ValueError):
     pass
 
 
+class InvalidOwnerIdError(ValueError):
+    pass
+
+
+class PetLimitReachedError(RuntimeError):
+    pass
+
+
 class FoodError(ValueError):
     """The file cannot be fed to Clippy."""
+
+
+class PlayResultError(ValueError):
+    """The game result is invalid."""
 
 
 class PetNotFoundError(LookupError):

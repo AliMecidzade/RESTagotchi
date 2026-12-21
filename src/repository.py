@@ -24,7 +24,15 @@ class PetRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def list_all(self) -> list[Pet]:
+    def list_all(self, owner_id: str | None = None) -> list[Pet]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def delete(self, pet_id: str) -> bool:
+        raise NotImplementedError
+
+    @abstractmethod
+    def ping(self) -> None:
         raise NotImplementedError
 
 
@@ -49,11 +57,27 @@ class JsonPetRepository(PetRepository):
         with self._lock:
             return self._read().get(pet_id)
 
-    def list_all(self) -> list[Pet]:
+    def list_all(self, owner_id: str | None = None) -> list[Pet]:
         with self._lock:
             pets = list(self._read().values())
+        if owner_id is not None:
+            pets = [pet for pet in pets if pet.owner_id == owner_id]
         pets.sort(key=lambda pet: (pet.created_at, pet.id))
         return pets
+
+    def delete(self, pet_id: str) -> bool:
+        with self._lock:
+            stored = self._read()
+            if pet_id not in stored:
+                return False
+            del stored[pet_id]
+            self._write(stored)
+        return True
+
+    def ping(self) -> None:
+        if self.path.exists():
+            with self.path.open("rb"):
+                pass
 
     def _read(self) -> dict[str, Pet]:
         if not self.path.exists():

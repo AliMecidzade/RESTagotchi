@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sys
 from datetime import UTC, datetime, timedelta
 
@@ -39,7 +39,11 @@ def make_client(tmp_path, clock):
         repository = JsonPetRepository(tmp_path / "pets.json")
         for pet in pets:
             repository.save(pet)
-        return create_app(repository, clock=clock).test_client()
+        return create_app(
+            repository,
+            clock=clock,
+            frontend_dir=tmp_path / "no-frontend",
+        ).test_client()
 
     return _factory
 
@@ -53,7 +57,7 @@ def client(make_client):
 def create_pet(client):
     # returns a helper to create a pet via POST /pets and check basic default fields
     def _create(name="Clippy"):
-        response = client.post("/pets", json={"name": name})
+        response = client.post("/api/pets", json={"name": name})
         assert response.status_code == 201
         body = response.get_json()
         assert body["is_alive"] is True

@@ -1,4 +1,4 @@
-import { getBarColor, getContextualTip } from '../utils/petHelpers'
+import { getBarColor, getContextualTip, getPetStageName } from '../utils/petHelpers'
 
 function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFocus }) {
   return (
@@ -20,7 +20,9 @@ function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFo
 
       <div className="stats-window__body">
         <p className="stats-window__name">Name: {pet.name}</p>
-        <p className="stats-window__age">Age: {level} LVL</p>
+        <p className="stats-window__age">
+          Age: {level} LVL ({getPetStageName(level)})
+        </p>
 
         <div className="stat-row">
           <div className="stat-row__header">
@@ -41,7 +43,7 @@ function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFo
           <div className="stat-row__header">
             <span className="stat-row__label">Energy ({displayStats.energy}%)</span>
             {isSleeping && pet.is_alive && (
-              <span className="stat-row__boost">+50% Energy ⚡</span>
+              <span className="stat-row__boost">Recharging</span>
             )}
           </div>
           <div className="stat-track">
@@ -71,7 +73,7 @@ function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFo
         </div>
 
         <div className="stats-tip-box">
-          <span>{getContextualTip(pet, displayStats)}</span>
+          <span>{isSleeping ? 'Wake up any time to keep the energy restored so far.' : getContextualTip(pet, displayStats)}</span>
         </div>
       </div>
     </section>

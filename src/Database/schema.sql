@@ -6,6 +6,8 @@
 
 CREATE TABLE IF NOT EXISTS pets (
     id              TEXT PRIMARY KEY,                     -- uuid4 hex from Pet.create
+    owner_id        TEXT NOT NULL DEFAULT 'public'
+        CHECK (length(owner_id) BETWEEN 1 AND 64),
     name            TEXT NOT NULL
         CHECK (length(name) BETWEEN 1 AND 30),
 
@@ -28,6 +30,11 @@ CREATE TABLE IF NOT EXISTS pets (
     cause_of_death  TEXT
         CHECK (cause_of_death IN ('hunger', 'fatigue', 'boredom')),
     died_at         TEXT,
+    sleep_started_at TEXT,
+    sleep_ends_at TEXT,
+    sleep_initial_energy REAL,
+    sleep_initial_saturation REAL,
+
 
     -- A living pet has no death details; a dead pet has both.
     CHECK (
@@ -36,3 +43,5 @@ CREATE TABLE IF NOT EXISTS pets (
         (is_alive = 0 AND cause_of_death IS NOT NULL AND died_at IS NOT NULL)
     )
 );
+
+CREATE INDEX IF NOT EXISTS idx_pets_owner_id ON pets(owner_id);

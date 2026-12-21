@@ -6,12 +6,16 @@
   background: transparent;
   border: 2px solid transparent;
   padding: 6px 8px;
-  cursor: pointer;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
 }
 
 .desktop-shortcut:hover {
   background: rgba(0, 0, 128, 0.25);
   border-color: rgba(255, 255, 255, 0.45);
+}
+
+.desktop-shortcut--centered {
+  margin: auto;
 }
 
 .desktop-shortcut__icon {
@@ -30,7 +34,7 @@
 }
 
 .extract-window {
-  width: 400px;
+  width: 472px;
   max-width: calc(100vw - 24px);
   min-height: 200px;
 }
@@ -66,17 +70,20 @@
 
 .extract-window__actions {
   display: flex;
-  gap: 20px;
+  gap: 12px;
+  width: 100%;
   margin-top: 4px;
 }
 
 .extract-window__btn {
-  width: 158px;
+  flex: 1;
+  min-width: 0;
   height: 44px;
+  padding: 0 10px;
 }
 
 @media (min-width: 861px) {
-  .desktop-stage--create .desktop-shortcut {
+  .desktop-stage--create .desktop-icons {
     position: absolute;
     left: 24px;
     top: 24px;

@@ -7,6 +7,8 @@ function Taskbar({
   pets,
   onNewPetMode,
   onRefreshPet,
+  onDeletePet,
+  onOpenSync,
   onSelectExistingPet,
 }) {
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false)
@@ -72,6 +74,18 @@ function Taskbar({
                 Refresh stats
               </button>
             )}
+            {onOpenSync && (
+              <button
+                type="button"
+                className="start-menu__item"
+                onClick={() => {
+                  setIsStartMenuOpen(false)
+                  onOpenSync()
+                }}
+              >
+                Sync Key...
+              </button>
+            )}
             {orderedPets.length > 0 && (
               <>
                 <div className="start-menu__divider" />
@@ -80,17 +94,30 @@ function Taskbar({
                 </div>
                 <div className="start-menu__pets">
                   {orderedPets.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="start-menu__item"
-                      onClick={() => {
-                        setIsStartMenuOpen(false)
-                        onSelectExistingPet(item)
-                      }}
-                    >
-                      {item.is_alive ? '📎' : '💀'} {item.name}
-                    </button>
+                    <div key={item.id} className="start-menu__pet-row">
+                      <button
+                        type="button"
+                        className="start-menu__item start-menu__pet-select"
+                        onClick={() => {
+                          setIsStartMenuOpen(false)
+                          onSelectExistingPet(item)
+                        }}
+                      >
+                        {item.is_alive ? '📎' : '💀'} {item.name}
+                      </button>
+                      <button
+                        type="button"
+                        className="start-menu__delete-btn"
+                        title="Delete pet"
+                        aria-label="Delete pet"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onDeletePet?.(item.id)
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
                   ))}
                 </div>
               </>

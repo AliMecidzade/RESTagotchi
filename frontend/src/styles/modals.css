@@ -195,6 +195,541 @@
   height: 48px;
 }
 
+.modal-overlay--create {
+  z-index: 15;
+}
+
+/* ===== Wallpaper Picker Modal ===== */
+.wallpaper-window {
+  width: 560px;
+  max-width: calc(100vw - 24px);
+  z-index: 20;
+}
+
+.wallpaper-window__body {
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wallpaper-window__hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-height: 54vh;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.wallpaper-card {
+  padding: 6px;
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
+  color: #000000;
+}
+
+.wallpaper-card:hover {
+  background: #d4d4d4;
+}
+
+.wallpaper-card--active {
+  background: var(--header-active);
+  color: #ffffff;
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+.wallpaper-card__preview {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 2px solid #000000;
+  background-size: cover;
+  background-position: center;
+}
+
+.wallpaper-card__name {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.wallpaper-window__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.wallpaper-window__btn {
+  width: 132px;
+  height: 38px;
+}
+
+/* ===== Cosmetics Costumes Modal ===== */
+.cosmetics-window {
+  width: 520px;
+  max-width: calc(100vw - 24px);
+  z-index: 20;
+}
+
+.cosmetics-window__body {
+  padding: 16px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cosmetics-window__hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cosmetics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cosmetic-card {
+  padding: 8px;
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
+  color: #000000;
+}
+
+.cosmetic-card:hover {
+  background: #d4d4d4;
+}
+
+.cosmetic-card--active {
+  background: var(--header-active);
+  color: #ffffff;
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+.cosmetic-card__preview {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--desktop-day);
+  border: 2px solid #000000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.cosmetic-card__layer {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cosmetic-card__layer--base {
+  z-index: 1;
+}
+
+.cosmetic-card__layer--behind {
+  z-index: 0;
+}
+
+.cosmetic-card__name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.cosmetic-card__desc {
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.cosmetics-window__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cosmetics-window__btn {
+  width: 132px;
+  height: 38px;
+}
+
+/* ===== Sync Key Modal (Windows 95 Setup Wizard) ===== */
+.sync-window {
+  width: 600px;
+  max-width: calc(100vw - 24px);
+  z-index: 28;
+}
+
+.sync-wizard {
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sync-wizard__main {
+  display: grid;
+  grid-template-columns: 164px 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.sync-wizard__art {
+  background: var(--desktop-day);
+  border: 2px solid #000000;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.sync-wizard__img {
+  width: 100%;
+  height: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.sync-wizard__content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sync-wizard__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #000000;
+}
+
+.sync-wizard__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.sync-wizard__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.sync-window__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sync-window__input {
+  width: 100%;
+  height: 36px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.sync-window__input--readonly {
+  background: #f3f3f3;
+}
+
+.sync-window__copy-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sync-window__copy-btn {
+  flex: 1;
+  height: 32px;
+  font-size: 13px;
+}
+
+.sync-window__error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--status-danger);
+}
+
+.sync-wizard__divider {
+  height: 2px;
+  background: #808080;
+  border-bottom: 1px solid #ffffff;
+}
+
+.sync-wizard__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.sync-wizard__btn {
+  min-width: 104px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.sync-wizard__btn--primary:not(:disabled) {
+  outline: 2px solid #000000;
+  outline-offset: -5px;
+}
+
+.games-window {
+  width: 460px;
+  max-width: calc(100vw - 24px);
+  z-index: 20;
+}
+
+.games-window__body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.games-window__prompt {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #000000;
+}
+
+.games-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #dfdfdf inset;
+}
+
+.games-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface-cloud);
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0px #000000;
+}
+
+.games-item__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.games-item__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--header-active);
+}
+
+.games-item__desc {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.games-item__btn {
+  flex: 0 0 auto;
+  min-width: 88px;
+  height: 40px;
+  font-size: 15px;
+}
+
+.games-window__tip {
+  padding: 8px 10px;
+  background: var(--surface-tip);
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #ffffff inset;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.games-window__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.games-window__close {
+  width: 140px;
+  height: 42px;
+}
+
+.pong-window {
+  width: 536px;
+  max-width: calc(100vw - 24px);
+  z-index: 20;
+}
+
+.pong-window__body {
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pong-scoreboard {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #ffffff inset,
+    -2px -2px 0px #808080 inset;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pong-scoreboard__box {
+  min-width: 0;
+  padding: 3px 10px;
+  background: var(--surface-tip);
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #ffffff inset;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pong-scoreboard__side--player {
+  flex-shrink: 0;
+  color: var(--header-active);
+}
+
+.pong-scoreboard__side--bot {
+  flex: 0 1 auto;
+  max-width: 240px;
+  color: #5c3a00;
+}
+
+.pong-scoreboard__mid {
+  flex-shrink: 0;
+  color: #000000;
+}
+
+.pong-scoreboard__goal {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.pong-arena {
+  position: relative;
+  width: 100%;
+  padding: 4px;
+  border: 2px solid #000000;
+  box-shadow:
+    2px 2px 0px #808080 inset,
+    -2px -2px 0px #ffffff inset;
+  background: var(--desktop-day);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.pong-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: none;
+  cursor: ns-resize;
+  image-rendering: pixelated;
+}
+
+.pong-overlay {
+  position: absolute;
+  inset: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 128, 128, 0.55);
+  line-height: 1.35;
+}
+
+.pong-overlay__card {
+  width: 100%;
+  max-width: 340px;
+  padding: 14px 18px;
+  background: var(--surface-cloud);
+  color: #000000;
+  border: 2px solid #000000;
+  box-shadow: 4px 4px 0px #000000;
+  text-align: center;
+}
+
+.pong-overlay__title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--header-active);
+}
+
+.pong-overlay__text {
+  margin: 0;
+  font-size: 14px;
+  color: #000000;
+}
+
+.pong-window__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.pong-window__btn {
+  flex: 1;
+  height: 48px;
+}
+
 @media (max-width: 860px) {
   .feed-window__actions {
     flex-direction: column;
@@ -255,5 +790,111 @@
   .feed-supported {
     font-size: 13px;
     line-height: 1.35;
+  }
+
+  .pong-window__body {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .pong-scoreboard {
+    justify-content: center;
+    font-size: 14px;
+    padding: 6px 8px;
+  }
+
+  .pong-scoreboard__side--bot {
+    max-width: 170px;
+  }
+
+  .pong-scoreboard__goal {
+    display: none;
+  }
+
+  .pong-overlay__title {
+    font-size: 18px;
+  }
+
+  .pong-overlay__text {
+    font-size: 12px;
+  }
+
+  .pong-window__btn {
+    height: 44px;
+    font-size: 15px;
+  }
+
+  .games-window__body {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .games-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .games-item__btn,
+  .games-window__close {
+    width: 100%;
+    height: 44px;
+  }
+
+  .sync-wizard {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .sync-wizard__main {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .sync-wizard__art {
+    display: none;
+  }
+
+  .sync-wizard__title {
+    font-size: 20px;
+  }
+
+  .sync-wizard__footer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sync-wizard__btn {
+    min-width: 0;
+    width: 100%;
+    height: 40px;
+    padding: 0 6px;
+  }
+
+  .wallpaper-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wallpaper-window__btn,
+  .cosmetics-window__btn {
+    width: 100%;
+  }
+
+  .cosmetics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .cosmetic-card {
+    padding: 5px;
+  }
+
+  .cosmetic-card__name {
+    font-size: 11px;
+  }
+
+  .cosmetic-card__desc {
+    display: none;
   }
 }

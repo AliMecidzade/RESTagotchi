@@ -43,7 +43,7 @@
   font-weight: 700;
   line-height: 1;
   color: #000000;
-  cursor: pointer;
+  cursor: url('../assets/icons/msndc_4112-0.png') 10 2, pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -178,6 +178,49 @@
 .start-menu__item:hover {
   background: var(--header-active);
   color: #ffffff;
+}
+
+.start-menu__pet-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.start-menu__pet-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.start-menu__delete-btn {
+  flex: 0 0 26px;
+  height: 26px;
+  padding: 0;
+  background: var(--surface-window);
+  border: 2px solid #000000;
+  box-shadow:
+    -1px -1px 0px #808080 inset,
+    1px 1px 0px #ffffff inset;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--header-danger);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.start-menu__delete-btn:hover {
+  background: var(--header-danger);
+  color: #ffffff;
+}
+
+.start-menu__delete-btn:active {
+  box-shadow:
+    1px 1px 0px #808080 inset,
+    -1px -1px 0px #ffffff inset;
 }
 
 .start-menu__divider {

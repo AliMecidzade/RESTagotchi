@@ -59,4 +59,31 @@ describe('Taskbar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Old/ }))
     expect(onSelectExistingPet).toHaveBeenCalledWith(pets[0])
   })
+
+  it('calls onDeletePet with the selected pet id', () => {
+    const onDeletePet = vi.fn()
+    const pets = [
+      { id: '1', name: 'Old', is_alive: false },
+      { id: '2', name: 'Clippy', is_alive: true },
+    ]
+
+    render(
+      <Taskbar
+        activePet={pets[1]}
+        statusText="LVL 2 • Alive"
+        pets={pets}
+        onNewPetMode={vi.fn()}
+        onRefreshPet={vi.fn()}
+        onDeletePet={onDeletePet}
+        onSelectExistingPet={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    const deleteButtons = screen.getAllByRole('button', { name: 'Delete pet' })
+    fireEvent.click(deleteButtons[0])
+    expect(onDeletePet).toHaveBeenCalledWith('2')
+    fireEvent.click(deleteButtons[1])
+    expect(onDeletePet).toHaveBeenCalledWith('1')
+  })
 })

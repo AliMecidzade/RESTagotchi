@@ -8,17 +8,19 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v4
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements-dev.txt
       - name: Check code style with Ruff
         run: ruff check src tests
       - name: Run tests with coverage

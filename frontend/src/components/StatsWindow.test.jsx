@@ -20,11 +20,11 @@ describe('StatsWindow', () => {
     )
 
     expect(screen.getByText('Name: Clippy')).toBeInTheDocument()
-    expect(screen.getByText('Age: 3 LVL')).toBeInTheDocument()
+    expect(screen.getByText('Age: 3 LVL (Baby)')).toBeInTheDocument()
     expect(screen.getByText('Food (70%)')).toBeInTheDocument()
     expect(screen.getByText('Energy (80%)')).toBeInTheDocument()
     expect(screen.getByText('Happiness (90%)')).toBeInTheDocument()
-    expect(screen.queryByText('+50% Energy ⚡')).not.toBeInTheDocument()
+    expect(screen.queryByText('Recharging')).not.toBeInTheDocument()
   })
 
   it('shows sleep boost badge when alive and sleeping', () => {
@@ -38,6 +38,6 @@ describe('StatsWindow', () => {
       />
     )
 
-    expect(screen.getByText('+50% Energy ⚡')).toBeInTheDocument()
+    expect(screen.getByText('Recharging')).toBeInTheDocument()
   })
 })
