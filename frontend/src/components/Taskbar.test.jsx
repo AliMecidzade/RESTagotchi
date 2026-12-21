@@ -86,4 +86,28 @@ describe('Taskbar', () => {
     fireEvent.click(deleteButtons[1])
     expect(onDeletePet).toHaveBeenCalledWith('1')
   })
+
+  it('opens sync settings and closes the start menu on an outside click', () => {
+    const onOpenSync = vi.fn()
+    render(
+      <Taskbar
+        activePet={null}
+        statusText="No pet yet!"
+        pets={[]}
+        onNewPetMode={vi.fn()}
+        onRefreshPet={vi.fn()}
+        onOpenSync={onOpenSync}
+        onSelectExistingPet={vi.fn()}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sync Key...' }))
+    expect(onOpenSync).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('RESTagotchi 95')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    fireEvent.click(window)
+    expect(screen.queryByText('RESTagotchi 95')).not.toBeInTheDocument()
+  })
 })

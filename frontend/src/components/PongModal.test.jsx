@@ -139,4 +139,90 @@ describe('PongModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalledTimes(2)
   })
+
+  it('updates player controls with pointer and keyboard input', () => {
+    const callbacks = []
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callbacks.push(callback)
+      return callbacks.length
+    })
+    const step = vi.spyOn(engine, 'stepPongState')
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValueOnce(null)
+    const { container } = render(
+      <PongModal
+        petName="Clippy"
+        loading={false}
+        isFront={false}
+        drag={{
+          style: undefined,
+          isDragging: true,
+          handlePointerDown: vi.fn(),
+          resetPosition: vi.fn(),
+        }}
+        onFocus={vi.fn()}
+        onClose={vi.fn()}
+        onFinishGame={vi.fn()}
+      />
+    )
+    expect(container.querySelector('.pong-window')).not.toHaveClass('win-window--front')
+    expect(container.querySelector('.win-titlebar')).toHaveClass('win-titlebar--dragging')
+    const canvas = container.querySelector('canvas')
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 10,
+      width: 200,
+      height: 100,
+      right: 200,
+      bottom: 110,
+      x: 0,
+      y: 10,
+      toJSON: () => ({}),
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Match' }))
+    fireEvent.pointerMove(canvas, { clientY: 60 })
+    fireEvent.keyDown(window, { code: 'ArrowUp' })
+    fireEvent.keyDown(window, { code: 'KeyW' })
+    fireEvent.keyDown(window, { code: 'ArrowDown' })
+    fireEvent.keyDown(window, { code: 'KeyS' })
+    act(() => callbacks.shift()(performance.now() + 16))
+    expect(step).toHaveBeenLastCalledWith(
+      expect.any(Object),
+      expect.any(Number),
+      { up: true, down: true, pointerY: null }
+    )
+
+    fireEvent.keyUp(window, { code: 'ArrowUp' })
+    fireEvent.keyUp(window, { code: 'KeyW' })
+    fireEvent.keyUp(window, { code: 'ArrowDown' })
+    fireEvent.keyUp(window, { code: 'KeyS' })
+    fireEvent.keyDown(window, { code: 'Escape' })
+    fireEvent.keyUp(window, { code: 'Escape' })
+    fireEvent.pointerMove(canvas, { clientY: 60 })
+    act(() => callbacks.shift()(performance.now() + 32))
+    expect(step).toHaveBeenLastCalledWith(
+      expect.any(Object),
+      expect.any(Number),
+      { up: false, down: false, pointerY: 150 }
+    )
+
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 10,
+      width: 200,
+      height: 0,
+      right: 200,
+      bottom: 10,
+      x: 0,
+      y: 10,
+      toJSON: () => ({}),
+    })
+    fireEvent.pointerDown(canvas, { clientY: 80 })
+    act(() => callbacks.shift()(performance.now() + 48))
+    expect(step).toHaveBeenLastCalledWith(
+      expect.any(Object),
+      expect.any(Number),
+      { up: false, down: false, pointerY: 150 }
+    )
+  })
 })
