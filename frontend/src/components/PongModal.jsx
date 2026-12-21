@@ -1,3 +1,4 @@
+import GameWindow from './GameWindow'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   BALL_SIZE,
@@ -230,125 +231,79 @@ function PongModal({
   }
 
   return (
-    <div
-      className={`modal-overlay modal-overlay--desktop ${
-        isFront ? 'modal-overlay--front' : ''
-      }`}
-    >
-      <section
-        className={`win-window pong-window ${isFront ? 'win-window--front' : ''}`}
-        aria-label="Clippy Pong"
-        style={drag.style}
-        onPointerDown={onFocus}
-      >
-        <div
-          className={`win-titlebar win-titlebar--bold win-titlebar--draggable ${
-            drag.isDragging ? 'win-titlebar--dragging' : ''
-          }`}
-          onPointerDown={drag.handlePointerDown}
-          onDoubleClick={drag.resetPosition}
+    <GameWindow label="Clippy Pong" closeLabel="Close Pong" title={`Clippy_Pong.exe \u2014 Beat ${petName}!`}
+      {...{ drag, isFront, onFocus, onClose, onBack }}
+      actions={
+        <button
+          type="button"
+          className="win-btn pong-window__btn"
+          disabled={phase === 'finished' && loading}
+          onClick={primaryAction}
         >
-          <span>Clippy_Pong.exe — Beat {petName}!</span>
-          <button
-            type="button"
-            className="win-close-btn"
-            onClick={onClose}
-            aria-label="Close Pong"
-          >
-            X
-          </button>
-        </div>
+          {primaryLabel}
+        </button>
+      }
+    >
+      <div className="pong-scoreboard">
+        <span className="pong-scoreboard__box pong-scoreboard__side--player">
+          {`YOU ${scores.player}`}
+        </span>
+        <span className="pong-scoreboard__mid">:</span>
+        <span className="pong-scoreboard__box pong-scoreboard__side--bot">
+          {`${scores.bot} ${petName}`}
+        </span>
+        <span className="pong-scoreboard__goal">First to {WIN_SCORE}</span>
+      </div>
 
-        <div className="pong-window__body">
-          <div className="pong-scoreboard">
-            <span className="pong-scoreboard__box pong-scoreboard__side--player">
-              YOU {scores.player}
-            </span>
-            <span className="pong-scoreboard__mid">:</span>
-            <span className="pong-scoreboard__box pong-scoreboard__side--bot">
-              {scores.bot} {petName}
-            </span>
-            <span className="pong-scoreboard__goal">First to {WIN_SCORE}</span>
+      <div className="pong-arena">
+        <canvas
+          ref={canvasRef}
+          width={BOARD_WIDTH}
+          height={BOARD_HEIGHT}
+          className="pong-canvas"
+          onPointerDown={handlePointerUpdate}
+          onPointerMove={handlePointerUpdate}
+        />
+
+        {phase === 'ready' && (
+          <div className="pong-overlay">
+            <div className="pong-overlay__card">
+              <p className="pong-overlay__title">Clippy Pong 95</p>
+              <p className="pong-overlay__text">
+                First to {WIN_SCORE} wins! Move with Mouse, Touch, or W/S / Arrows
+              </p>
+            </div>
           </div>
+        )}
 
-          <div className="pong-arena">
-            <canvas
-              ref={canvasRef}
-              width={BOARD_WIDTH}
-              height={BOARD_HEIGHT}
-              className="pong-canvas"
-              onPointerDown={handlePointerUpdate}
-              onPointerMove={handlePointerUpdate}
-            />
-
-            {phase === 'ready' && (
-              <div className="pong-overlay">
-                <div className="pong-overlay__card">
-                  <p className="pong-overlay__title">Clippy Pong 95</p>
-                  <p className="pong-overlay__text">
-                    First to {WIN_SCORE} wins! Move with Mouse, Touch, or W/S / Arrows
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {phase === 'paused' && (
-              <div className="pong-overlay">
-                <div className="pong-overlay__card">
-                  <p className="pong-overlay__title">Paused</p>
-                  <p className="pong-overlay__text">Click Resume to continue the match.</p>
-                </div>
-              </div>
-            )}
-
-            {phase === 'finished' && (
-              <div className="pong-overlay">
-                <div className="pong-overlay__card">
-                  <p className="pong-overlay__title">
-                    {winner === 'player' ? 'You Win!' : `${petName} Wins!`}
-                  </p>
-                  <p className="pong-overlay__text">
-                    Final score: {scores.player} : {scores.bot}
-                    {loading
-                      ? ' — Saving stats...'
-                      : winner === 'player'
-                        ? ' — +30% Happiness!'
-                        : ' — +12% Happiness!'}
-                  </p>
-                </div>
-              </div>
-            )}
+        {phase === 'paused' && (
+          <div className="pong-overlay">
+            <div className="pong-overlay__card">
+              <p className="pong-overlay__title">Paused</p>
+              <p className="pong-overlay__text">Click Resume to continue the match.</p>
+            </div>
           </div>
+        )}
 
-          <div className="pong-window__actions">
-            <button
-              type="button"
-              className="win-btn pong-window__btn"
-              disabled={phase === 'finished' && loading}
-              onClick={primaryAction}
-            >
-              {primaryLabel}
-            </button>
-            {onBack && (
-              <button
-                type="button"
-                className="win-btn win-btn--secondary pong-window__btn"
-                onClick={onBack}
-              >
-                Games
-              </button>
-            )}
-            <button
-              type="button"
-              className="win-btn win-btn--secondary pong-window__btn"
-              onClick={onClose}
-            >
-              Close
-            </button>
+        {phase === 'finished' && (
+          <div className="pong-overlay">
+            <div className="pong-overlay__card">
+              <p className="pong-overlay__title">
+                {winner === 'player' ? 'You Win!' : `${petName} Wins!`}
+              </p>
+              <p className="pong-overlay__text">
+                Final score: {scores.player} : {scores.bot}
+                {loading
+                  ? ' — Saving stats...'
+                  : winner === 'player'
+                    ? ' — +30% Happiness!'
+                    : ' — +12% Happiness!'}
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
-    </div>
+        )}
+      </div>
+    </GameWindow>
   )
 }
 

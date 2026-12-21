@@ -37,14 +37,23 @@ REQUIRED_COLUMNS = frozenset(
     }
 )
 
+SLEEP_COLUMNS = {
+    "sleep_started_at": "TEXT",
+    "sleep_ends_at": "TEXT",
+    "sleep_initial_energy": "REAL",
+    "sleep_initial_saturation": "REAL",
+}
+
 UPSERT_SQL = """
     INSERT INTO pets (
         id, owner_id, name, happiness, saturation, energy,
-        created_at, updated_at, is_alive, cause_of_death, died_at
+        created_at, updated_at, is_alive, cause_of_death, died_at,
+        sleep_started_at, sleep_ends_at, sleep_initial_energy, sleep_initial_saturation
     )
     VALUES (
         :id, :owner_id, :name, :happiness, :saturation, :energy,
-        :created_at, :updated_at, :is_alive, :cause_of_death, :died_at
+        :created_at, :updated_at, :is_alive, :cause_of_death, :died_at,
+        :sleep_started_at, :sleep_ends_at, :sleep_initial_energy, :sleep_initial_saturation
     )
     ON CONFLICT(id) DO UPDATE SET
         owner_id       = excluded.owner_id,
@@ -56,7 +65,11 @@ UPSERT_SQL = """
         updated_at     = excluded.updated_at,
         is_alive       = excluded.is_alive,
         cause_of_death = excluded.cause_of_death,
-        died_at        = excluded.died_at
+        died_at        = excluded.died_at,
+        sleep_started_at = excluded.sleep_started_at,
+        sleep_ends_at = excluded.sleep_ends_at,
+        sleep_initial_energy = excluded.sleep_initial_energy,
+        sleep_initial_saturation = excluded.sleep_initial_saturation
 """
 
 
@@ -153,6 +166,7 @@ class SqlitePetRepository(PetRepository):
                 return
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with closing(self._open()) as connection:
+                connection.execute("BEGIN IMMEDIATE")
                 columns = {
                     row["name"]
                     for row in connection.execute("PRAGMA table_info(pets)")
@@ -165,6 +179,12 @@ class SqlitePetRepository(PetRepository):
                             f"(missing columns: {', '.join(sorted(missing))}). "
                             "Delete the file or migrate it."
                         )
+                    for name, kind in SLEEP_COLUMNS.items():
+                        if name not in columns:
+                            connection.execute(
+                                f"ALTER TABLE pets ADD COLUMN {name} {kind}"
+                            )
+                connection.commit()
                 connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
             self._schema_ready = True
 
@@ -172,6 +192,7 @@ class SqlitePetRepository(PetRepository):
 def pet_to_row(pet: Pet) -> dict:
     data = pet.to_dict()
     return {
+        **{key: data[key] for key in SLEEP_COLUMNS},
         "id": data["id"],
         "owner_id": data["owner_id"],
         "name": data["name"],
@@ -189,6 +210,7 @@ def pet_to_row(pet: Pet) -> dict:
 def row_to_pet(row: sqlite3.Row) -> Pet:
     return Pet.from_dict(
         {
+            **{key: row[key] for key in SLEEP_COLUMNS},
             "id": row["id"],
             "owner_id": row["owner_id"],
             "name": row["name"],
