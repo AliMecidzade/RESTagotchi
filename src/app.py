@@ -238,6 +238,8 @@ def create_app(
 
     @app.get("/")
     def serve_index():
+        # if os.environ.get("RENDER"): 
+        #         raise RuntimeError("Example ERROR")
         if (static_root / "index.html").is_file():
             return send_from_directory(static_root, "index.html")
         return jsonify({"status": "alive", "message": "RESTagotchi API is ready!"})
