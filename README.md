@@ -3,56 +3,103 @@
 [![Python CI](https://github.com/AliMecidzade/RESTagotchi/actions/workflows/ci.yml/badge.svg)](https://github.com/AliMecidzade/RESTagotchi/actions/workflows/ci.yml)
 [![Continuous Delivery](https://github.com/AliMecidzade/RESTagotchi/actions/workflows/cd.yml/badge.svg)](https://github.com/AliMecidzade/RESTagotchi/actions/workflows/cd.yml)
 
-A stateful REST API virtual pet simulator (Clippy) with a Windows 95-style React frontend.
+RESTagotchi is a stateful virtual-pet app: care for Clippy by feeding, playing, petting, and managing sleep. The Flask API stores pet state, while a React frontend presents it in a Windows 95-inspired desktop. The app also includes mini-games, cosmetic items, and per-browser pet workspaces.
 
-## Project Structure
+**Live app:** [restagotchi.onrender.com](https://restagotchi.onrender.com/)
 
-- `src/` — Flask API, domain model (`Pet`, `PetStats`, `TimeDecay`, `FOOD_CATALOG`, `PetAction`), service layer, SQLite/JSON repositories, and static serving of the built React SPA.
-- `tests/` — Pytest unit and integration tests for domain logic, persistence, and HTTP endpoints.
-- `frontend/` — React 19 + Vite UI with draggable windows, drag-and-drop file feeding, Vitest + React Testing Library unit tests.
-- `.github/workflows/` — `ci.yml` (lint, tests, coverage, frontend build) and `cd.yml` (Docker build & push to GHCR after CI passes on `main`).
+## Team
 
-## API Endpoints
+| Member | Contributions |
+|---|---|
+| **VoronKorfy** | Created the early Figma prototype; contributed the Flask/API and Docker/CI setup; wrote backend and frontend tests, added coverage gates, and maintained testing/CI documentation. |
+| **Ali Majidzade** (`@AliMecidzade`) | Implemented and integrated backend/API and Docker features, per-browser sync, security hardening, and game-related features. |
+| **`@hasratlisaid-jpg`** | Built the React/Vite frontend and Windows 95 visual design, including pet screens, feeding/sleep flows, responsive UI, cosmetics, and desktop interactions. |
+| **Mikayil Guliyev** (`@GoulashDodo`) | Worked on SQLite persistence, sleep/stat balancing, and mini-games; mainly coordinated the team's work. |
+| **`Hp` / `Someone-993`** (Git author identities) | Contributed core backend/domain behavior, including food, pet death, and stat-related changes. |
 
-All API routes are served under `/api`.
+Contributions above are summarized from the Git history and team-provided context. Git author names and account names are not always the same.
+
+## Video presentation
+
+**Video link:** _Add the unlisted YouTube or public Google Drive link before submission._
+
+Add the same timestamp table to the video description after the final edit. Replace each `TBD` with the actual start time:
+
+| Segment | Covers | Timestamp |
+|---|---|---|
+| Introduction | Team, app, pipeline overview | TBD |
+| Repository tour | PW#1–2: branches, pull requests, app | TBD |
+| App and container | PW#2, PW#5: local app and Docker | TBD |
+| Tests | PW#3: run tests, demonstrate a failure, fix it | TBD |
+| Design patterns | Patterns in code and why they fit | TBD |
+| Commit to production | PW#4, PW#6–7: CI, GHCR, Render deploy | TBD |
+| Failure and recovery | PW#8: logs, monitor outage, rollback | TBD |
+| Wrap-up | Lessons learned and team contributions | TBD |
+
+Segments “Commit to production” and “Failure and recovery” must each be recorded as one continuous take.
+
+## Pipeline: commit to production
+
+1. A contributor opens a pull request targeting `main`.
+2. GitHub Actions runs backend lint/tests and frontend lint/tests/build. The backend coverage gate is 90%; frontend coverage must be at least 90% for statements, branches, functions, and lines.
+3. After the pull request is merged, the successful CI run on `main` triggers `cd.yml`.
+4. CD builds the full-stack Docker image and pushes `latest` and the commit SHA tags to `ghcr.io/alimecidzade/restagotchi`.
+5. Render deploys the app from `main`; configure UptimeRobot to check `/` and/or `/api/health`.
+6. If a deployment fails, inspect Render logs and the monitor, then roll back to the previous deployment in Render.
+
+## Technologies and structure
+
+- `src/` — Flask API, pet domain model, service layer, JSON/SQLite persistence, and serving of the built React app.
+- `tests/` — Pytest unit and integration tests for domain behavior, persistence, and HTTP endpoints.
+- `frontend/` — React 19 + Vite UI, with Vitest and React Testing Library tests.
+- `.github/workflows/ci.yml` — Pull-request and `main` CI.
+- `.github/workflows/cd.yml` — GHCR image build and publication after successful CI on `main`.
+- `Dockerfile` — Multi-stage build: compile the frontend with Node 22, then serve it with the Flask app under Gunicorn on Python 3.12.
+
+## Design patterns
+
+- **Repository pattern** — `src/repository.py` defines the `PetRepository` abstraction; `JsonPetRepository` and `SqlitePetRepository` provide interchangeable persistence implementations (`src/Database/database.py`). This keeps storage details out of the domain service.
+- **Strategy-style actions** — `Action` and its subclasses (`EatAction`, `PlayAction`, `SleepAction`, `WakeAction`, and `PetAction`) are in `src/domain.py`. Each action encapsulates its behavior/effect behind a common interface so the pet can support different actions without putting all action-specific behavior in the API routes.
+- **Service layer** — `PetService` in `src/service.py` centralizes use cases, domain operations, and repository access; Flask routes handle HTTP input/output and delegate the work.
+- **UI prototype:** [RESTagotchi Figma design](https://www.figma.com/design/2c4CDilcE34LCqLPSpsshD/RESTagotchi?node-id=92-294&t=Sgq1Faks3grz9Srv-1), created before frontend implementation.
+
+## API
+
+All API routes are under `/api`.
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api` | API readiness message |
-| `GET` | `/api/health` | O(1) storage healthcheck (`{"status": "ok"}`) |
-| `GET` | `/api/actions` | List available pet actions (`eat`, `play`, `sleep`, `wake`, `pet`) |
-| `GET` | `/api/foods` | List supported file types and their stat effects |
-| `GET` | `/api/pets` | List all pets (ticks elapsed time) |
+| `GET` | `/api` | API readiness response |
+| `GET` | `/api/health` | Storage health check |
+| `GET` | `/api/actions` | List available pet actions |
+| `GET` | `/api/foods` | List supported food file types |
+| `GET` | `/api/pets` | List pets in the current workspace |
 | `POST` | `/api/pets` | Create a pet (`{"name": "Clippy"}`) |
-| `GET` | `/api/pets/<pet_id>` | Get one pet (ticks elapsed time) |
-| `DELETE` | `/api/pets/<pet_id>` | Delete a pet (`204 No Content`) |
-| `POST` | `/api/pets/<pet_id>/actions/<action_name>` | Perform `eat` (`{"file": "report.pdf"}`), `play`, `sleep`, `wake`, or `pet` |
+| `GET` | `/api/pets/<pet_id>` | Get a pet |
+| `DELETE` | `/api/pets/<pet_id>` | Delete a pet |
+| `POST` | `/api/pets/<pet_id>/actions/<action_name>` | Perform an action such as `eat`, `play`, `sleep`, `wake`, or `pet` |
 
-## Configuration
+The root route (`/`) serves the frontend. Unknown frontend paths fall back to the SPA entry point.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `RESTAGOTCHI_STORAGE` | `sqlite` | Storage backend: `sqlite` or `json` |
-| `DB_PATH` | `src/Database/tamagotchi.db` | SQLite file path |
-| `RESTAGOTCHI_DATA` | `src/data/pets.json` | JSON storage file path |
-| `FRONTEND_DIST` | `src/static_frontend` | Path to built frontend `dist/` directory |
-| `PORT` | `5000` | Server listen port |
-
-## Local Development
+## Run locally without Docker
 
 ### Backend
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Linux/macOS: source .venv/bin/activate
-pip install -r requirements-dev.txt
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS/Linux:
+# source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
 python src/app.py
 ```
 
-By default, the API runs on `http://127.0.0.1:5000` using SQLite (`RESTAGOTCHI_STORAGE=sqlite`). Set `RESTAGOTCHI_STORAGE=json` to use JSON storage.
+By default, the API uses SQLite and listens on `http://127.0.0.1:5000`. Set `RESTAGOTCHI_STORAGE=json` to use JSON storage.
 
 ### Frontend
+
+In a second terminal:
 
 ```bash
 cd frontend
@@ -60,22 +107,24 @@ npm ci
 npm run dev
 ```
 
-Vite proxies `/api/*` requests directly to `http://127.0.0.1:5000/api/*`.
+Vite serves the development UI and proxies `/api/*` to the Flask server at `http://127.0.0.1:5000`.
 
-## Docker
+## Run with Docker
 
-The multi-stage `Dockerfile` builds the React frontend with Node 22, copies only the static `dist/` output into a `python:3.12-slim` image, and runs the full-stack app under Gunicorn (`--workers 1 --threads 4`).
+From the repository root:
 
 ```bash
 docker build -t restagotchi:local .
 docker run --rm -p 5000:5000 -v restagotchi-data:/data -e DB_PATH=/data/tamagotchi.db restagotchi:local
 ```
 
-Open `http://localhost:5000` for the web app and `http://localhost:5000/api/health` for the API healthcheck.
+Open [http://localhost:5000](http://localhost:5000) for the app or [http://localhost:5000/api/health](http://localhost:5000/api/health) for the API health check.
 
-## Testing & Linting
+## Tests and lint
 
 ### Backend
+
+From the repository root:
 
 ```bash
 ruff check src tests
@@ -84,40 +133,43 @@ pytest --cov=src --cov-report=term-missing --cov-fail-under=90
 
 ### Frontend
 
+From `frontend/`:
+
 ```bash
-cd frontend
+npm ci
 npm run lint
 npm run test:cov
 npm run build
 ```
 
-## CI/CD, Deployment & Monitoring
+The frontend coverage command enforces 90% minimum coverage for statements, branches, functions, and lines. The latest verified local run on `test/qa-suite` passed **100 tests in 21 files** with **94.78% statements, 90.45% branches, 94.28% functions, and 95.81% lines**. The backend suite passed **125 tests** with **97.18% coverage**.
 
-- **CI (`ci.yml`)**: Runs on push/PR to `main` — checks `ruff`, `pytest --cov=src --cov-fail-under=90`, ESLint, Vitest with 90% statement/branch/function/line coverage thresholds, and Vite build.
-- **CD (`cd.yml`)**: Triggered via `workflow_run` only after `Python CI` succeeds on `main` — builds and pushes the full-stack Docker image to `ghcr.io/alimecidzade/restagotchi`.
-- **Hosting (Render)**: Auto-deploys from `main` using the root `Dockerfile`. Render's free tier uses ephemeral disk storage, so SQLite data resets on container restarts/redeploys.
-- **Monitoring (UptimeRobot)**: External HTTP checks against `/` (frontend) and/or `/api/health` (API + storage).
+## Deployment and monitoring
+
+- **CI:** `ci.yml` runs for pull requests targeting `main` and pushes to `main`. It runs Ruff, backend tests with a 90% coverage gate, frontend ESLint and Vitest with 90% thresholds, and a frontend production build.
+- **CD:** `cd.yml` runs after successful `Python CI` on `main`, checks out the CI-verified commit, then builds and pushes the image to GHCR.
+- **Render:** [https://restagotchi.onrender.com/](https://restagotchi.onrender.com/) serves the deployed app. The Render service is configured outside this repository to deploy from `main`. The free tier has ephemeral storage; SQLite data can be lost when the service restarts or redeploys.
+- **Monitoring and recovery:** UptimeRobot should monitor `/` and/or `/api/health`. On failure, use Render logs to diagnose the deployment and Render's deployment controls to roll back to the previous working version.
+
+## Configuration
+
+| Variable | Default | Description |
+|---|---|---|
+| `RESTAGOTCHI_STORAGE` | `sqlite` | Storage backend: `sqlite` or `json` |
+| `DB_PATH` | `src/Database/tamagotchi.db` | SQLite database path |
+| `RESTAGOTCHI_DATA` | `src/data/pets.json` | JSON storage path |
+| `FRONTEND_DIST` | `src/static_frontend` | Built frontend directory |
+| `PORT` | `5000` | Server port |
+| `RESTAGOTCHI_SLEEP_DURATION_SECONDS` | `3600` | Default sleep duration; set to `60` for a quick local check |
+
+Sleep progress is derived from stored UTC timestamps, so it continues across app restarts. Sleeping restores energy over time and slows happiness loss; hunger can still affect a sleeping pet.
 
 ## Security
 
-- Request body size capped at 16 KB (`MAX_CONTENT_LENGTH`) with JSON `413` responses.
-- O(1) `/api/health` storage ping (`SELECT 1` in SQLite) returning only `{"status": "ok"}`.
-- Per-IP sliding-window rate limiting on `/api/*` (exempting `/api/health`) and a cap of 20 pets per workspace key.
-- Filename length limited to 128 characters; `owner_id` requires at least 8 characters and is omitted from public pet responses.
-- Thread-safe `PetService` locking to prevent lost updates under multi-threaded Gunicorn.
-- Sync links pass keys via URL fragment (`#key=...`) using 12-character keys (`CLIP-XXXX-XXXX-XXXX`) so keys are never sent in HTTP requests or server logs.
-- Security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`).
-- Production Docker image runs as non-root `appuser`, installs only `requirements.txt` (dev tools separated into `requirements-dev.txt`), and configures Gunicorn timeouts and `--max-requests`.
-- CI uses job-scoped least-privilege permissions and CD checks out the exact CI-verified `head_sha`.
-
-## Design
-
-- Figma: *(https://www.figma.com/design/2c4CDilcE34LCqLPSpsshD/RESTagotchi?node-id=92-294&t=Sgq1Faks3grz9Srv-1)*
-
-## Sleep and saturation
-
-Set `RESTAGOTCHI_SLEEP_DURATION_SECONDS` before starting the server (default 3600, use 60 for a quick test). Existing sleep sessions keep their original end time.
-
-POST `/api/pets/<pet_id>/actions/sleep` to start and POST `/api/pets/<pet_id>/actions/wake` to wake early. The server computes progress from stored UTC timestamps on each request, including after a restart. Pet responses include `is_sleeping` and `sleep_remaining_seconds`.
-
-Sleep restores the missing energy linearly, pauses happiness loss and costs 12 saturation over a full session. Waking early keeps proportional recovery and cost. Hunger can still kill a sleeping pet. While awake, a full saturation bar lasts 120 minutes without other actions. Happiness and energy still decay independently.
+- Request bodies are limited to 16 KB; the API returns JSON for oversized requests.
+- `/api/health` checks storage and returns only `{"status": "ok"}`.
+- API requests use per-IP rate limiting, with `/api/health` exempted; each workspace is limited to 20 pets.
+- Pet ownership identifiers are validated and omitted from public pet responses.
+- `PetService` uses a lock to protect shared updates under multi-threaded Gunicorn.
+- Sync keys are placed in the URL fragment so they are not sent in HTTP requests.
+- Responses include security headers; the production Docker image runs as a non-root user.
