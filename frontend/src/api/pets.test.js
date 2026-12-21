@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createPet,
   deletePet,
+  getClientKey,
   getFoods,
   getPet,
   getPets,
+  getSyncLink,
   performAction,
+  resetClientKey,
   setClientKey,
 } from './pets'
 
@@ -42,6 +45,51 @@ describe('pets API client', () => {
     expect(globalThis.fetch).toHaveBeenCalledWith('/api/foods', {
       headers: { 'X-Client-Id': TEST_KEY },
     })
+  })
+
+  it('uses and removes a valid key from the URL while preserving other hash params', () => {
+    window.history.replaceState({}, '', '/?view=pets#key=clip-url-1234&tab=stats')
+
+    expect(getClientKey()).toBe('CLIP-URL-1234')
+    expect(window.localStorage.getItem('restagotchi_client_key')).toBe('CLIP-URL-1234')
+    expect(window.location.href).toContain('#tab=stats')
+    expect(window.location.href).not.toContain('key=')
+  })
+
+  it('generates, persists, and resets a key when stored keys are invalid', () => {
+    window.localStorage.setItem('restagotchi_client_key', 'invalid')
+    const randomValues = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((bytes) => {
+      bytes.fill(0)
+      return bytes
+    })
+
+    const created = getClientKey()
+    expect(created).toMatch(/^CLIP-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+    expect(getClientKey()).toBe(created)
+
+    expect(resetClientKey()).toMatch(/^CLIP-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+    expect(randomValues).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects invalid keys and returns the current sync link', () => {
+    expect(() => setClientKey('short')).toThrow('Invalid sync key format')
+    expect(() => setClientKey(null)).toThrow('Invalid sync key format')
+
+    setClientKey('clip-valid_12')
+    expect(getSyncLink()).toBe(`${window.location.origin}/#key=CLIP-VALID_12`)
+  })
+
+  it('anchors wake times for sleeping pets in list and detail responses', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    const sleepingPet = { id: 'sleepy', is_sleeping: true, sleep_remaining_seconds: 30 }
+    mockFetch({ text: JSON.stringify([sleepingPet, { id: 'awake', is_sleeping: false }]) })
+    await expect(getPets()).resolves.toEqual([
+      { ...sleepingPet, wakeAt: 31_000 },
+      { id: 'awake', is_sleeping: false },
+    ])
+
+    mockFetch({ text: JSON.stringify(sleepingPet) })
+    await expect(getPet('sleepy')).resolves.toEqual({ ...sleepingPet, wakeAt: 31_000 })
   })
 
   it('creates, fetches, and deletes a pet', async () => {

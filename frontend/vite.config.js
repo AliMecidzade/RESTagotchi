@@ -18,6 +18,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
       include: [
+        'src/App.jsx',
         'src/api/**/*.js',
         'src/hooks/**/*.js',
         'src/utils/**/*.js',
@@ -31,7 +32,17 @@ export default defineConfig({
         'src/components/PongModal.jsx',
         'src/components/GameWindow.jsx',
         'src/components/BoardModal.jsx',
+        'src/components/SyncKeyModal.jsx',
+        'src/components/CosmeticsModal.jsx',
+        'src/components/WallpaperModal.jsx',
+        'src/components/DesktopIcons.jsx',
       ],
+      thresholds: {
+        statements: 90,
+        branches: 90,
+        functions: 90,
+        lines: 90,
+      },
     },
   },
 })
