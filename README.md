@@ -61,4 +61,4 @@ npm run build
 
 ## Design
 
-- Figma: *(add link here)*
+- Figma: *(https://www.figma.com/design/2c4CDilcE34LCqLPSpsshD/RESTagotchi?node-id=92-294&t=Sgq1Faks3grz9Srv-1)*
