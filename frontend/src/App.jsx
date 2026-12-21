@@ -1,3 +1,4 @@
+import BoardModal from './components/BoardModal'
 import { useEffect, useState } from 'react'
 import './App.css'
 import {
@@ -42,6 +43,7 @@ function App() {
   const [isSleeping, setIsSleeping] = useState(false)
   const [isFeedOpen, setIsFeedOpen] = useState(false)
   const [activeGameModal, setActiveGameModal] = useState(null)
+  const ActiveGame = activeGameModal === 'pong' ? PongModal : BoardModal
   const [clientKey, setClientKeyState] = useState(() => getClientKey())
   const [isSyncOpen, setIsSyncOpen] = useState(false)
   const [selectedFile, setSelectedFile] = useState('report_2026.pdf')
@@ -211,7 +213,10 @@ function App() {
         }
       } else if (actionName === 'play') {
         setPetBounceKey((k) => k + 1)
-        if (gameResult) {
+        if (gameResult?.summary) {
+          const outcome = gameResult.won ? 'You win! (+30% Happiness)' : 'Good try! (+12% Happiness)'
+          setCloudText(`${gameResult.summary}\n${outcome}`)
+        } else if (gameResult) {
           setCloudText(
             gameResult.won
               ? `GG! You beat me ${gameResult.playerScore}-${gameResult.botScore} at Pong!\n(+30% Happiness)`
@@ -495,8 +500,9 @@ function App() {
             />
           )}
 
-          {activeGameModal === 'pong' && !isDead && (
-            <PongModal
+          {activeGameModal && activeGameModal !== 'menu' && !isDead && (
+            <ActiveGame
+              gameId={activeGameModal}
               petName={activePet.name}
               loading={loading}
               isFront={frontWindow === 'game'}

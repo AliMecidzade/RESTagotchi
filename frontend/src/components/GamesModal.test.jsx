@@ -24,8 +24,9 @@ describe('GamesModal', () => {
     expect(screen.getByText('Games_95.exe — Mini-Games')).toBeInTheDocument()
     expect(screen.getByText(/Clippy_Pong\.exe/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
-    expect(onSelectGame).toHaveBeenCalledWith('pong')
+    const buttons = screen.getAllByRole('button', { name: 'Play' })
+    buttons.forEach(button => fireEvent.click(button))
+    expect(onSelectGame.mock.calls).toEqual([['pong'], ['mines'], ['cache']])
   })
 
   it('calls onClose from header X and Close button', () => {
