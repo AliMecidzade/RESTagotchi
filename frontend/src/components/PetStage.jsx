@@ -2,10 +2,15 @@ import { useState } from 'react'
 import clippyAliveImg from '../assets/Clippy.png'
 import clippyDeadImg from '../assets/Clippy dead.png'
 import clippySleepImg from '../assets/Clippy sleeps.png'
+import feedIcon from '../assets/icons/feed.png'
+import gamesIcon from '../assets/icons/games.png'
+import petHandIcon from '../assets/icons/msndc_4112-0.png'
+import sleepIcon from '../assets/icons/sleep.png'
 import listokBgImg from '../assets/listok.png'
 
 function PetStage({
   pet,
+  activeCosmetic,
   isSleeping,
   isDead,
   isFeedOpen,
@@ -42,12 +47,24 @@ function PetStage({
     }
   }
 
+  const useReplacementSprite = Boolean(!isDead && !isSleeping && activeCosmetic?.replaceSrc)
   let clippyImage = clippyAliveImg
+  let clippyImageStyle
   if (isDead) {
     clippyImage = clippyDeadImg
   } else if (isSleeping) {
     clippyImage = clippySleepImg
+  } else if (useReplacementSprite) {
+    clippyImage = activeCosmetic.replaceSrc
+    clippyImageStyle = activeCosmetic.replaceStyle
   }
+
+  const bounceClass =
+    petBounceKey > 0 && !isDead
+      ? petBounceKey % 2 === 1
+        ? 'clippy-figure--bounce-a'
+        : 'clippy-figure--bounce-b'
+      : ''
 
   return (
     <>
@@ -68,12 +85,28 @@ function PetStage({
             aria-hidden="true"
             className="clippy-backdrop"
           />
-          <img
-            key={petBounceKey}
-            src={clippyImage}
-            alt={pet.name}
-            className={`clippy-img ${petBounceKey > 0 && !isDead ? 'clippy-img--bounce' : ''}`}
-          />
+          <div className={`clippy-figure ${bounceClass}`}>
+            <img
+              src={clippyImage}
+              alt={pet.name}
+              className="clippy-img"
+              style={clippyImageStyle}
+            />
+            {!isSleeping &&
+              !useReplacementSprite &&
+              activeCosmetic?.layers?.map((layer) => (
+                <img
+                  key={layer.id}
+                  src={layer.src}
+                  alt=""
+                  aria-hidden="true"
+                  className={`clippy-cosmetic ${
+                    layer.behind ? 'clippy-cosmetic--behind' : ''
+                  }`}
+                  style={layer.style}
+                />
+              ))}
+          </div>
         </div>
       </div>
 
@@ -84,6 +117,7 @@ function PetStage({
           disabled={loading || isDead || isSleeping || isFeedOpen}
           onClick={onOpenFeed}
         >
+          <img src={feedIcon} alt="" className="action-btn__icon" />
           <span>Feed</span>
         </button>
 
@@ -94,6 +128,7 @@ function PetStage({
             disabled={loading}
             onClick={onWakeUp}
           >
+            <img src={sleepIcon} alt="" className="action-btn__icon" />
             <span>Wake up</span>
           </button>
         ) : (
@@ -103,6 +138,7 @@ function PetStage({
             disabled={loading || isDead}
             onClick={onSleep}
           >
+            <img src={sleepIcon} alt="" className="action-btn__icon" />
             <span>Sleep</span>
           </button>
         )}
@@ -113,6 +149,7 @@ function PetStage({
           disabled={loading || isDead || isSleeping}
           onClick={onPlay}
         >
+          <img src={gamesIcon} alt="" className="action-btn__icon" />
           <span>Games</span>
         </button>
 
@@ -122,6 +159,7 @@ function PetStage({
           disabled={loading || isDead || isSleeping}
           onClick={onPet}
         >
+          <img src={petHandIcon} alt="" className="action-btn__icon" />
           <span>Pet</span>
         </button>
       </div>

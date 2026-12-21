@@ -1,4 +1,4 @@
-import { getBarColor, getContextualTip } from '../utils/petHelpers'
+import { getBarColor, getContextualTip, getPetStageName } from '../utils/petHelpers'
 
 function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFocus }) {
   return (
@@ -20,7 +20,9 @@ function StatsWindow({ pet, displayStats, level, isSleeping, isFront, drag, onFo
 
       <div className="stats-window__body">
         <p className="stats-window__name">Name: {pet.name}</p>
-        <p className="stats-window__age">Age: {level} LVL</p>
+        <p className="stats-window__age">
+          Age: {level} LVL ({getPetStageName(level)})
+        </p>
 
         <div className="stat-row">
           <div className="stat-row__header">

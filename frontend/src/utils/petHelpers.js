@@ -70,6 +70,14 @@ export function getPetLevel(pet) {
   return 1 + Math.floor(minutes / 10)
 }
 
+export function getPetStageName(level) {
+  if (level < 5) return 'Baby'
+  if (level < 10) return 'Kid'
+  if (level < 20) return 'Teen'
+  if (level < 35) return 'Adult'
+  return 'Elder'
+}
+
 export function extractExtension(filename) {
   const token = String(filename || '').trim().toLowerCase()
   if (!token) return ''
