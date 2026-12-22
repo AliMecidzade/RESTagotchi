@@ -15,15 +15,11 @@ RESTagotchi is a stateful virtual-pet app: care for Clippy by feeding, playing, 
 | **Ali Majidzade** (`@AliMecidzade`) | Set up the full-stack Docker and Gunicorn build, implemented Clippy Pong mini-game, added per-browser pet isolation with Sync Key, and worked on security hardening — including rate limiting, security headers, thread safety, and a non-root container — along with integrating pull requests and our Render deployment workflow. |
 | **Said Hasratli** (`@hasratlisaid-jpg`) | Built the React/Vite frontend and Windows 95 visual design, including pet screens, feeding/sleep flows, responsive UI, cosmetics, and desktop interactions. |
 | **Mikayil Guliyev** (`@GoulashDodo`) | Worked on SQLite persistence, sleep/stat balancing, and mini-games; mainly coordinated the team's work. |
-| **Ismayil Abbasli** (`Someone-993`) | Designed the initial backend: domain model, service layer, repository pattern, and Flask API, then implemented file feeding, pet death, and the related tests, and later refactored the stat system to keep the domain, API, and tests aligned. |
-
-Contributions above are summarized from the Git history and team-provided context. Git author names and account names are not always the same.
+| **Ismayil Abbasli** (`@Someone-993`) | Designed the initial backend: domain model, service layer, repository pattern, and Flask API, then implemented file feeding, pet death, and the related tests, and later refactored the stat system to keep the domain, API, and tests aligned. |
 
 ## Video presentation
 
-**Video link:** _Add the unlisted YouTube or public Google Drive link before submission._
-
-Add the same timestamp table to the video description after the final edit:
+**Video link:** _link_
 
 | Segment | Covers | Timestamp |
 |---|---|---|
@@ -33,8 +29,6 @@ Add the same timestamp table to the video description after the final edit:
 | Design patterns | Patterns in code and why they fit | 05:01 |
 | Commit to production & Failure and recovery | PW#4, PW#6–7: CI, GHCR, Render deploy; PW#8: logs, monitor outage, rollback | 07:42 |
 | Wrap-up | Lessons learned and team contributions | 13:46 |
-
-Segments “Commit to production” and “Failure and recovery” must each be recorded as one continuous take.
 
 ## Pipeline: commit to production
 
@@ -91,7 +85,6 @@ python -m venv .venv
 # source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python src/app.py
-
 ```
 
 By default, the API uses SQLite and listens on `http://127.0.0.1:5000`. Set `RESTAGOTCHI_STORAGE=json` to use JSON storage.
@@ -104,7 +97,6 @@ In a second terminal:
 cd frontend
 npm ci
 npm run dev
-
 ```
 
 Vite serves the development UI and proxies `/api/*` to the Flask server at `http://127.0.0.1:5000`.
@@ -116,7 +108,6 @@ From the repository root:
 ```bash
 docker build -t restagotchi:local .
 docker run --rm -p 5000:5000 -v restagotchi-data:/data -e DB_PATH=/data/tamagotchi.db restagotchi:local
-
 ```
 
 Open [http://localhost:5000](http://localhost:5000) for the app or [http://localhost:5000/api/health](http://localhost:5000/api/health) for the API health check.
