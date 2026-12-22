@@ -11,11 +11,11 @@ RESTagotchi is a stateful virtual-pet app: care for Clippy by feeding, playing, 
 
 | Member | Contributions |
 |---|---|
-| **VoronKorfy** | Created the early Figma prototype; contributed the Flask/API and Docker/CI setup; wrote backend and frontend tests, added coverage gates, and maintained testing/CI documentation. |
-| **Ali Majidzade** (`@AliMecidzade`) | Implemented and integrated backend/API and Docker features, per-browser sync, security hardening, and game-related features. |
-| **`@hasratlisaid-jpg`** | Built the React/Vite frontend and Windows 95 visual design, including pet screens, feeding/sleep flows, responsive UI, cosmetics, and desktop interactions. |
+| **Nilufar Ilyasli** (`@VoronKorfy`) | Created the early Figma prototype; contributed the Flask/API and Docker/CI setup; wrote backend and frontend tests, added coverage gates, and maintained testing/CI documentation. |
+| **Ali Majidzade** (`@AliMecidzade`) | Set up the full-stack Docker and Gunicorn build, implemented Clippy Pong mini-game, added per-browser pet isolation with Sync Key, and worked on security hardening — including rate limiting, security headers, thread safety, and a non-root container — along with integrating pull requests and our Render deployment workflow. |
+| **Said Hasratli** (`@hasratlisaid-jpg`) | Built the React/Vite frontend and Windows 95 visual design, including pet screens, feeding/sleep flows, responsive UI, cosmetics, and desktop interactions. |
 | **Mikayil Guliyev** (`@GoulashDodo`) | Worked on SQLite persistence, sleep/stat balancing, and mini-games; mainly coordinated the team's work. |
-| **`Hp` / `Someone-993`** (Git author identities) | Contributed core backend/domain behavior, including food, pet death, and stat-related changes. |
+| **Ismayil Abbasli** (`Someone-993`) | Designed the initial backend: domain model, service layer, repository pattern, and Flask API, then implemented file feeding, pet death, and the related tests, and later refactored the stat system to keep the domain, API, and tests aligned. |
 
 Contributions above are summarized from the Git history and team-provided context. Git author names and account names are not always the same.
 
@@ -23,18 +23,16 @@ Contributions above are summarized from the Git history and team-provided contex
 
 **Video link:** _Add the unlisted YouTube or public Google Drive link before submission._
 
-Add the same timestamp table to the video description after the final edit. Replace each `TBD` with the actual start time:
+Add the same timestamp table to the video description after the final edit:
 
 | Segment | Covers | Timestamp |
 |---|---|---|
-| Introduction | Team, app, pipeline overview | TBD |
-| Repository tour | PW#1–2: branches, pull requests, app | TBD |
-| App and container | PW#2, PW#5: local app and Docker | TBD |
-| Tests | PW#3: run tests, demonstrate a failure, fix it | TBD |
-| Design patterns | Patterns in code and why they fit | TBD |
-| Commit to production | PW#4, PW#6–7: CI, GHCR, Render deploy | TBD |
-| Failure and recovery | PW#8: logs, monitor outage, rollback | TBD |
-| Wrap-up | Lessons learned and team contributions | TBD |
+| Introduction & Repository tour | Team, app, pipeline overview; PW#1–2: branches, pull requests, app | 00:00 |
+| App and container | PW#2, PW#5: local app and Docker | 01:16 |
+| Tests | PW#3: run tests, demonstrate a failure, fix it | 03:14 |
+| Design patterns | Patterns in code and why they fit | 05:01 |
+| Commit to production & Failure and recovery | PW#4, PW#6–7: CI, GHCR, Render deploy; PW#8: logs, monitor outage, rollback | 07:42 |
+| Wrap-up | Lessons learned and team contributions | 13:46 |
 
 Segments “Commit to production” and “Failure and recovery” must each be recorded as one continuous take.
 
@@ -93,6 +91,7 @@ python -m venv .venv
 # source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python src/app.py
+
 ```
 
 By default, the API uses SQLite and listens on `http://127.0.0.1:5000`. Set `RESTAGOTCHI_STORAGE=json` to use JSON storage.
@@ -105,6 +104,7 @@ In a second terminal:
 cd frontend
 npm ci
 npm run dev
+
 ```
 
 Vite serves the development UI and proxies `/api/*` to the Flask server at `http://127.0.0.1:5000`.
@@ -116,6 +116,7 @@ From the repository root:
 ```bash
 docker build -t restagotchi:local .
 docker run --rm -p 5000:5000 -v restagotchi-data:/data -e DB_PATH=/data/tamagotchi.db restagotchi:local
+
 ```
 
 Open [http://localhost:5000](http://localhost:5000) for the app or [http://localhost:5000/api/health](http://localhost:5000/api/health) for the API health check.
@@ -146,15 +147,15 @@ The frontend coverage command enforces 90% minimum coverage for statements, bran
 
 ## Deployment and monitoring
 
-- **CI:** `ci.yml` runs for pull requests targeting `main` and pushes to `main`. It runs Ruff, backend tests with a 90% coverage gate, frontend ESLint and Vitest with 90% thresholds, and a frontend production build.
-- **CD:** `cd.yml` runs after successful `Python CI` on `main`, checks out the CI-verified commit, then builds and pushes the image to GHCR.
-- **Render:** [https://restagotchi.onrender.com/](https://restagotchi.onrender.com/) serves the deployed app. The Render service is configured outside this repository to deploy from `main`. The free tier has ephemeral storage; SQLite data can be lost when the service restarts or redeploys.
-- **Monitoring and recovery:** UptimeRobot should monitor `/` and/or `/api/health`. On failure, use Render logs to diagnose the deployment and Render's deployment controls to roll back to the previous working version.
+* **CI:** `ci.yml` runs for pull requests targeting `main` and pushes to `main`. It runs Ruff, backend tests with a 90% coverage gate, frontend ESLint and Vitest with 90% thresholds, and a frontend production build.
+* **CD:** `cd.yml` runs after successful `Python CI` on `main`, checks out the CI-verified commit, then builds and pushes the image to GHCR.
+* **Render:** [https://restagotchi.onrender.com/](https://restagotchi.onrender.com/) serves the deployed app. The Render service is configured outside this repository to deploy from `main`. The free tier has ephemeral storage; SQLite data can be lost when the service restarts or redeploys.
+* **Monitoring and recovery:** UptimeRobot should monitor `/` and/or `/api/health`. On failure, use Render logs to diagnose the deployment and Render's deployment controls to roll back to the previous working version.
 
 ## Configuration
 
 | Variable | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `RESTAGOTCHI_STORAGE` | `sqlite` | Storage backend: `sqlite` or `json` |
 | `DB_PATH` | `src/Database/tamagotchi.db` | SQLite database path |
 | `RESTAGOTCHI_DATA` | `src/data/pets.json` | JSON storage path |
@@ -166,10 +167,10 @@ Sleep progress is derived from stored UTC timestamps, so it continues across app
 
 ## Security
 
-- Request bodies are limited to 16 KB; the API returns JSON for oversized requests.
-- `/api/health` checks storage and returns only `{"status": "ok"}`.
-- API requests use per-IP rate limiting, with `/api/health` exempted; each workspace is limited to 20 pets.
-- Pet ownership identifiers are validated and omitted from public pet responses.
-- `PetService` uses a lock to protect shared updates under multi-threaded Gunicorn.
-- Sync keys are placed in the URL fragment so they are not sent in HTTP requests.
-- Responses include security headers; the production Docker image runs as a non-root user.
+* Request bodies are limited to 16 KB; the API returns JSON for oversized requests.
+* `/api/health` checks storage and returns only `{"status": "ok"}`.
+* API requests use per-IP rate limiting, with `/api/health` exempted; each workspace is limited to 20 pets.
+* Pet ownership identifiers are validated and omitted from public pet responses.
+* `PetService` uses a lock to protect shared updates under multi-threaded Gunicorn.
+* Sync keys are placed in the URL fragment so they are not sent in HTTP requests.
+* Responses include security headers; the production Docker image runs as a non-root user.
