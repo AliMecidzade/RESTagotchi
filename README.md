@@ -19,7 +19,7 @@ RESTagotchi is a stateful virtual-pet app: care for Clippy by feeding, playing, 
 
 ## Video presentation
 
-**Video link:** _link_
+**Video link:** _https://youtu.be/APobC_eKq3Q_
 
 | Segment | Covers | Timestamp |
 |---|---|---|
